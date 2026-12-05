@@ -1,6 +1,6 @@
 # Manu Upadhyaya
 
-> Personal website of Manu Upadhyaya, a postdoctoral researcher at Inria Paris and École Polytechnique working on optimization and first-order methods.
+> Personal website of Manu Upadhyaya, a postdoctoral researcher at Inria Paris and École Polytechnique. He develops principled approaches and computer-assisted techniques for the design and analysis of optimization algorithms.
 
 ## Site
 
