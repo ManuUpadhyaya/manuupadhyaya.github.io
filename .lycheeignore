@@ -3,3 +3,8 @@ reddit.com
 
 # Unrendered Liquid expressions are checked after Jekyll builds the site.
 ^file://.*%7B%7B.*%7D%7D$
+
+# These three pages challenge automated requests from GitHub runners.
+^https://portal\.research\.lu\.se/en/persons/pontus-giselsson/$
+^https://portal\.research\.lu\.se/en/publications/lyapunov-analyses-for-first-order-methods-theory-automation-and-a/$
+^https://orcid\.org/0000-0002-8235-0789$
