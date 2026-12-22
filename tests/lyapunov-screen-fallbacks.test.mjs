@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { parseFragment, serialize } from "parse5";
 
 const kinds = [
   { name: "contraction", prefix: "lc" },
@@ -45,7 +46,9 @@ for (const { name, prefix } of kinds) {
     const markup = await readFile(new URL(`../_includes/figures/${name}.liquid`, import.meta.url), "utf8");
     assert.ok(markup.includes(`module="/assets/js/figures/lyapunov-${name}.js"`));
     const template = await readFile(new URL("../_includes/figures/activate.liquid", import.meta.url), "utf8");
-    const source = [...template.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].at(-1)[1];
+    const scripts = parseFragment(template).childNodes.filter((node) => node.tagName === "script");
+    assert.equal(scripts.length, 1, "Expected one figure activation script");
+    const source = serialize(scripts[0]);
     const figure = figureFor(prefix);
     let onIntersection;
     const context = vm.createContext({
