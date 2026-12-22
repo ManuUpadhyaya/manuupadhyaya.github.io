@@ -1,308 +1,17 @@
-<script>
-  window.loadOptionalScript =
-    window.loadOptionalScript ||
-    function (src, options = {}) {
-      window.__optionalScripts = window.__optionalScripts || {};
-      if (window.__optionalScripts[src]) {
-        return window.__optionalScripts[src];
-      }
-
-      window.__optionalScripts[src] = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = src;
-        if (options.id) {
-          script.id = options.id;
-        }
-        if (options.type) {
-          script.type = options.type;
-        }
-        if (options.async) {
-          script.async = true;
-        }
-        if (options.defer) {
-          script.defer = true;
-        }
-        if (options.integrity) {
-          script.integrity = options.integrity;
-        }
-        if (options.crossorigin) {
-          script.crossOrigin = options.crossorigin;
-        }
-        script.onload = resolve;
-        script.onerror = reject;
-        document.body.appendChild(script);
-      });
-      return window.__optionalScripts[src];
-    };
-  window.loadJQuery =
-    window.loadJQuery ||
-    function () {
-      if (window.jQuery) {
-        return Promise.resolve(window.jQuery);
-      }
-
-      window.__jqueryLoading =
-        window.__jqueryLoading ||
-        window
-          .loadOptionalScript('{{ site.third_party_libraries.jquery.url.js }}', {
-            integrity: '{{ site.third_party_libraries.jquery.integrity.js }}',
-            crossorigin: 'anonymous',
-          })
-          .then(() => window.jQuery);
-
-      return window.__jqueryLoading;
-    };
-  window.loadBootstrap =
-    window.loadBootstrap ||
-    function () {
-      if (window.jQuery && typeof window.jQuery.fn.popover === 'function') {
-        return Promise.resolve();
-      }
-
-      window.__bootstrapLoading =
-        window.__bootstrapLoading || window.loadJQuery().then(() => loadOptionalScript("{{ '/assets/js/bootstrap.bundle.min.js' | relative_url }}"));
-
-      return window.__bootstrapLoading;
-    };
-</script>
 <script defer src="{{ '/assets/js/navbar.js' | relative_url | bust_file_cache }}"></script>
 
-{% if site.enable_masonry %}
-  <!-- Masonry & imagesLoaded -->
-  <script>
-    if (document.querySelector('.grid .grid-item')) {
-      loadOptionalScript('{{ site.third_party_libraries.masonry.url.js }}', {
-        defer: true,
-        integrity: '{{ site.third_party_libraries.masonry.integrity.js }}',
-        crossorigin: 'anonymous',
-      })
-        .then(() =>
-          loadOptionalScript('{{ site.third_party_libraries.imagesloaded.url.js }}', {
-            defer: true,
-            integrity: '{{ site.third_party_libraries.imagesloaded.integrity.js }}',
-            crossorigin: 'anonymous',
-          })
-        )
-        .then(() => loadOptionalScript("{{ '/assets/js/masonry.js' | relative_url | bust_file_cache }}", { defer: true }))
-        .catch(() => {});
-    }
-  </script>
-{% endif %}
-
-{% if page.mermaid and page.mermaid.enabled %}
-  <!-- Mermaid and D3 -->
+{% if site.enable_medium_zoom and content contains 'data-zoomable' %}
   <script
     defer
-    src="{{ site.third_party_libraries.mermaid.url.js }}"
-    integrity="{{ site.third_party_libraries.mermaid.integrity.js }}"
+    src="{{ site.third_party_libraries.medium_zoom.url.js | relative_url | bust_file_cache }}"
+    integrity="{{ site.third_party_libraries.medium_zoom.integrity.js }}"
     crossorigin="anonymous"
   ></script>
-  {% if page.mermaid.zoomable %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.d3.url.js }}"
-      integrity="{{ site.third_party_libraries.d3.integrity.js }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  <script defer src="{{ '/assets/js/mermaid-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
+  <script defer src="{{ '/assets/js/zoom.js' | relative_url | bust_file_cache }}"></script>
 {% endif %}
 
-{% if page.code_diff %}
-  <!-- Diff2HTML -->
-  <!-- diff2html doesn't go well with Bootstrap Table -->
-  <script
-    src="{{ site.third_party_libraries.diff2html.url.js }}"
-    integrity="{{ site.third_party_libraries.diff2html.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script defer src="{{ '/assets/js/diff2html-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.map %}
-  <!-- Leaflet -->
-  <script
-    src="{{ site.third_party_libraries.leaflet.url.js }}"
-    integrity="{{ site.third_party_libraries.leaflet.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script defer src="{{ '/assets/js/leaflet-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.chart and page.chart.chartjs %}
-  <!-- Chart.js -->
-  <script
-    defer
-    src="{{ site.third_party_libraries.chartjs.url.js }}"
-    integrity="{{ site.third_party_libraries.chartjs.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script defer src="{{ '/assets/js/chartjs-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.chart and page.chart.echarts %}
-  <!-- ECharts -->
-  <script
-    src="{{ site.third_party_libraries.echarts.url.js.library }}"
-    integrity="{{ site.third_party_libraries.echarts.integrity.js.library }}"
-    crossorigin="anonymous"
-  ></script>
-  {% if site.enable_darkmode %}
-    <script
-      src="{{ site.third_party_libraries.echarts.url.js.dark_theme }}"
-      integrity="{{ site.third_party_libraries.echarts.integrity.js.dark_theme }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  <script defer src="{{ '/assets/js/echarts-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.chart and page.chart.vega_lite %}
-  <!-- Vega -->
-  <script
-    defer
-    src="{{ site.third_party_libraries.vega.url.js }}"
-    integrity="{{ site.third_party_libraries.vega.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script
-    defer
-    src="{{ site.third_party_libraries.vega-lite.url.js }}"
-    integrity="{{ site.third_party_libraries.vega-lite.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script
-    defer
-    src="{{ site.third_party_libraries.vega-embed.url.js }}"
-    integrity="{{ site.third_party_libraries.vega-embed.integrity.js }}"
-    crossorigin="anonymous"
-  ></script>
-  <script defer src="{{ '/assets/js/vega-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.tikzjax %}
-  <!-- Tikzjax -->
-  <script
-    defer
-    src="https://tikzjax.com/v1/tikzjax.js"
-    integrity="sha256-+1qyucCXRZJrCg3lm3KxRt/7WXaYhBid4/1XJRHGB1E="
-    crossorigin="anonymous"
-  ></script>
-{% endif %}
-
-{% if page.typograms %}
-  <!-- Typograms -->
-  <script src="{{ '/assets/js/typograms.js' | relative_url | bust_file_cache }}"></script>
-{% endif %}
-
-{% if site.enable_tooltips %}
-  <!-- Tooltips -->
-  <script>
-    if (document.querySelector('[data-toggle="tooltip"]')) {
-      loadBootstrap()
-        .then(() => loadOptionalScript("{{ '/assets/js/tooltips-setup.js' | relative_url | bust_file_cache }}", { defer: true }))
-        .catch(() => {});
-    }
-  </script>
-{% endif %}
-
-{% if site.enable_medium_zoom %}
-  <!-- Medium Zoom JS -->
-  <script>
-    if (document.querySelector('[data-zoomable]')) {
-      loadOptionalScript('{{ site.third_party_libraries.medium_zoom.url.js }}', {
-        defer: true,
-        integrity: '{{ site.third_party_libraries.medium_zoom.integrity.js }}',
-        crossorigin: 'anonymous',
-      })
-        .then(() => loadOptionalScript("{{ '/assets/js/zoom.js' | relative_url | bust_file_cache }}", { defer: true }))
-        .catch(() => {});
-    }
-  </script>
-{% endif %}
-
-{% if page.toc and page.toc.sidebar %}
-  <!-- Sidebar Table of Contents -->
-  <!-- Loaded together with common.js when #toc-sidebar is present. -->
-{% endif %}
-
-{% if page.pretty_table %}
-  <!-- Bootstrap Table -->
-  <!-- Bootstrap Table doesn't go well with diff2html -->
-  <script>
-    if (document.querySelector('table')) {
-      loadBootstrap()
-        .then(() =>
-          loadOptionalScript('{{ site.third_party_libraries.bootstrap-table.url.js }}', {
-            defer: true,
-            integrity: '{{ site.third_party_libraries.bootstrap-table.integrity.js }}',
-            crossorigin: 'anonymous',
-          })
-        )
-        .catch(() => {});
-    }
-  </script>
-{% endif %}
-
-<!-- Load Common JS -->
-<script>
-  const needsTableEnhancements = Array.from(document.querySelectorAll('table')).some(
-    (table) =>
-      !table.closest('[class*="news"]') && !table.closest('[class*="card"]') && !table.closest('[class*="archive"]') && !table.closest('code')
-  );
-  if (needsTableEnhancements) {
-    loadOptionalScript("{{ '/assets/js/no_defer.js' | relative_url | bust_file_cache }}", { defer: true }).catch(() => {});
-  }
-</script>
-<script>
-  if (
-    document.querySelector(
-      ".abstract-toggle, .award-toggle, .bibtex-toggle, .video-toggle, #toc-sidebar, [data-toggle='popover'], .jupyter-notebook-iframe-container iframe"
-    )
-  ) {
-    const needsBootstrap = document.querySelector("#toc-sidebar, [data-toggle='popover']");
-    const needsToc = document.querySelector('#toc-sidebar');
-    const dependencies = needsBootstrap ? loadBootstrap() : Promise.resolve();
-
-    dependencies
-      .then(() => {
-        if (needsToc) {
-          return loadOptionalScript("{{ '/assets/js/bootstrap-toc.min.js' | relative_url | bust_file_cache }}", { defer: true });
-        }
-      })
-      .then(() => loadOptionalScript("{{ '/assets/js/common.js' | relative_url | bust_file_cache }}", { defer: true }))
-      .catch(() => {});
-  }
-</script>
-<script>
-  if (document.querySelector('pre:not([data-manual-copy]) code')) {
-    loadOptionalScript("{{ '/assets/js/copy_code.js' | relative_url | bust_file_cache }}", { defer: true }).catch(() => {});
-  }
-</script>
-
-<!-- Jupyter Open External Links New Tab -->
-<script>
-  if (document.querySelector('.jupyter-notebook-iframe-container iframe')) {
-    loadOptionalScript("{{ '/assets/js/jupyter_new_tab.js' | relative_url | bust_file_cache }}", { defer: true }).catch(() => {});
-  }
-</script>
-
-<!-- Badges -->
-{% if page.permalink == '/publications/' or page.url == '/publications/' %}
-  {% if site.enable_publication_badges.altmetric %}
-    <script>
-      if (document.querySelector('.altmetric-embed')) {
-        loadOptionalScript('https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js', { async: true }).catch(() => {});
-      }
-    </script>
-  {% endif %}
-  {% if site.enable_publication_badges.dimensions %}
-    <script>
-      if (document.querySelector('.__dimensions_badge_embed__')) {
-        loadOptionalScript('https://badge.dimensions.ai/badge.js', { async: true }).catch(() => {});
-      }
-    </script>
-  {% endif %}
+{% if page.url == '/publications/' %}
+  <script defer src="{{ '/assets/js/publications.js' | relative_url | bust_file_cache }}"></script>
 {% endif %}
 
 {% assign browser_math = false %}
@@ -372,12 +81,13 @@
           const loadMathJax = () => {
             if (mathJaxRequested) return;
             mathJaxRequested = true;
-            loadOptionalScript('{{ site.third_party_libraries.mathjax.url.js }}', {
-              id: 'MathJax-script',
-              defer: true,
-              integrity: '{{ site.third_party_libraries.mathjax.integrity.js }}',
-              crossorigin: 'anonymous',
-            }).catch(() => {});
+            const script = document.createElement('script');
+            script.id = 'MathJax-script';
+            script.src = '{{ site.third_party_libraries.mathjax.url.js }}';
+            script.defer = true;
+            script.integrity = '{{ site.third_party_libraries.mathjax.integrity.js }}';
+            script.crossOrigin = 'anonymous';
+            document.body.appendChild(script);
           };
 
           const mathSection = document.querySelector('[data-mathjax]');
@@ -459,79 +169,9 @@
   <script defer src="{{ '/assets/js/google-analytics-events.js' | relative_url | bust_file_cache }}"></script>
 {% endif %}
 
-{% if site.enable_cronitor_analytics %}
-  <!-- Cronitor RUM -->
-  <script async src="https://rum.cronitor.io/script.js"></script>
-  <script defer src="{{ '/assets/js/cronitor-analytics-setup.js' | relative_url | bust_file_cache }}"></script>
-{% endif %}
-{% if site.enable_pirsch_analytics %}
-  <script
-    defer
-    src="https://api.pirsch.io/pa.js"
-    id="pianjs"
-    data-code="{{ site.pirsch_analytics }}"
-  ></script>
-{% endif %}
-{% if site.enable_openpanel_analytics %}
-  <script defer src="{{ '/assets/js/open-panel-analytics-setup.js' | relative_url | bust_file_cache }}"></script>
-  <script async defer src="https://openpanel.dev/op1.js"></script>
-{% endif %}
-
 {% if site.enable_progressbar %}
   <!-- Scrolling Progress Bar -->
   <script defer src="{{ '/assets/js/progress-bar.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-{% endif %}
-
-{% if page.images %}
-  <!-- Image Layouts -->
-  {% if page.images.compare %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.img-comparison-slider.url.js }}"
-      integrity="{{ site.third_party_libraries.img-comparison-slider.integrity.js }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  {% if page.images.lightbox2 %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.lightbox2.url.js }}"
-      integrity="{{ site.third_party_libraries.lightbox2.integrity.js }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  {% if page.images.photoswipe %}
-    <script defer src="{{ '/assets/js/photoswipe-setup.js' | relative_url | bust_file_cache }}" type="module"></script>
-  {% endif %}
-  {% if page.images.slider %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.swiper.url.js }}"
-      integrity="{{ site.third_party_libraries.swiper.integrity.js }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  {% if page.images.spotlight %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.spotlight.url.js }}"
-      crossorigin="anonymous"
-    ></script>
-  {% endif %}
-  {% if page.images.venobox %}
-    <script
-      defer
-      src="{{ site.third_party_libraries.venobox.url.js }}"
-      integrity="{{ site.third_party_libraries.venobox.integrity.js }}"
-      crossorigin="anonymous"
-    ></script>
-    <script defer src="{{ '/assets/js/venobox-setup.js' | relative_url | bust_file_cache }}" type="text/javascript"></script>
-  {% endif %}
-{% endif %}
-
-{% if page.tabs %}
-  <!-- Jekyll Tabs -->
-  <script src="{{ '/assets/js/tabs.min.js' | relative_url | bust_file_cache }}"></script>
 {% endif %}
 
 {% if page.collection == 'posts' %}
@@ -542,17 +182,4 @@
   <!-- Back to Top -->
   <script defer src="{{ '/assets/js/vanilla-back-to-top.min.js' | relative_url | bust_file_cache }}"></script>
   <script defer src="{{ '/assets/js/back-to-top.js' | relative_url | bust_file_cache }}"></script>
-{% endif %}
-
-{% if site.search_enabled %}
-  <!-- Search -->
-  <script type="module" src="{{ '/assets/js/search/ninja-keys.min.js' | relative_url | bust_file_cache }}"></script>
-  <ninja-keys hideBreadcrumbs noAutoLoadMdIcons placeholder="Type to start searching"></ninja-keys>
-  <script src="{{ '/assets/js/search-setup.js' | relative_url | bust_file_cache }}"></script>
-  <script src="{{ '/assets/js/search-data.js' | relative_url }}"></script>
-  <script src="{{ '/assets/js/shortcut-key.js' | relative_url | bust_file_cache }}"></script>
-{% endif %}
-
-{% if site.newsletter.enabled %}
-  <script defer src="{{ '/assets/js/newsletter.js' | relative_url | bust_file_cache }}"></script>
 {% endif %}

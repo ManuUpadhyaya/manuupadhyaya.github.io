@@ -10,16 +10,30 @@ sitemap: false
 ## Site
 
 - [About]({{ '/' | absolute_url }}): Research profile, affiliations, and contact information.
+{% assign cv = site.static_files | where: 'path', '/share/CV.pdf' | first -%}
+{% if cv -%}
+- [Curriculum vitae]({{ cv.path | absolute_url }}): Academic background and research experience.
+{% endif -%}
+{% assign news = site.pages | where: 'url', '/news/' | first -%}
+{% if news and news.noindex != true and news.sitemap != false -%}
+- [News]({{ news.url | absolute_url }}): Research announcements, visits and talks.
+{% endif -%}
 - [Publications]({{ '/publications/' | absolute_url }}): Research papers and preprints.
 - [Software]({{ '/software/' | absolute_url }}): Optimization research software, including AutoLyap.
 - [Teaching]({{ '/teaching/' | absolute_url }}): Courses and teaching materials.
 - [Blog]({{ '/blog/' | absolute_url }}): Articles on optimization and convergence analysis.
 - [Blog feed]({{ '/feed.xml' | absolute_url }}): Atom feed for published blog posts.
+{% if site.author.orcid -%}
+- [ORCID]({{ site.author.orcid }}): Researcher identifier for {{ site.author.name }}.
+{% endif -%}
+{% if site.data.autolyap -%}
+- [{{ site.data.autolyap.name }}]({{ site.data.autolyap.url }}): {{ site.data.autolyap.description }} [Source code]({{ site.data.autolyap.repository }}).
+{% endif -%}
 {% assign published_posts = site.posts | where_exp: 'post', 'post.published != false and post.noindex != true and post.sitemap != false' %}
 {% if published_posts.size > 0 %}
 ## Blog posts
 
 {% for post in published_posts -%}
-- [{{ post.title | strip_html | normalize_whitespace | replace: '[', '\[' | replace: ']', '\]' }}]({{ post.url | absolute_url }}): {{ post.seo_description | default: post.description | strip_html | normalize_whitespace }}
+- [{{ post.title | strip_html | normalize_whitespace | replace: '[', '\[' | replace: ']', '\]' }}]({{ post.url | absolute_url }}): {{ post.seo_description | default: post.description | strip_html | normalize_whitespace }}{% if post.citation_doi %} [DOI](https://doi.org/{{ post.citation_doi }}).{% endif %}
 {% endfor %}
 {% endif %}

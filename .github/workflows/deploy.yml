@@ -1,13 +1,12 @@
 name: Deploy site
 
 on:
-  push:
-    branches:
-      - master
-      - main
+  push: &changes
+    branches: [master, main]
     paths:
       - "assets/**"
-      - "**.bib"
+      - "_data/**"
+      - "_bibliography/**"
       - "**.html"
       - "**.js"
       - "**.mjs"
@@ -20,7 +19,6 @@ on:
       - "Gemfile"
       - "Gemfile.lock"
       - "package*.json"
-      - "requirements.txt"
       - "robots.txt"
       - "llms.txt"
       - "share/**"
@@ -30,45 +28,8 @@ on:
       - "!.github/workflows/lighthouse-badger.yml"
       - "!.github/workflows/prettier.yml"
       - "!lighthouse_results/**"
-      - "!CONTRIBUTING.md"
-      - "!CUSTOMIZE.md"
-      - "!FAQ.md"
-      - "!INSTALL.md"
       - "!README.md"
-  pull_request:
-    branches:
-      - master
-      - main
-    paths:
-      - "assets/**"
-      - "**.bib"
-      - "**.html"
-      - "**.js"
-      - "**.mjs"
-      - "**.liquid"
-      - "**.rb"
-      - "**.scss"
-      - "**/*.md"
-      - "**.yml"
-      - "favicon.ico"
-      - "Gemfile"
-      - "Gemfile.lock"
-      - "package*.json"
-      - "requirements.txt"
-      - "robots.txt"
-      - "llms.txt"
-      - "share/**"
-      - "site.webmanifest"
-      - "!.github/workflows/axe.yml"
-      - "!.github/workflows/broken-links.yml"
-      - "!.github/workflows/lighthouse-badger.yml"
-      - "!.github/workflows/prettier.yml"
-      - "!lighthouse_results/**"
-      - "!CONTRIBUTING.md"
-      - "!CUSTOMIZE.md"
-      - "!FAQ.md"
-      - "!INSTALL.md"
-      - "!README.md"
+  pull_request: *changes
   workflow_dispatch:
 
 concurrency:
@@ -80,52 +41,23 @@ permissions:
 
 jobs:
   deploy:
-    # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
-      - name: Setup Ruby 💎
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3.13"
-          bundler-cache: true
-      - name: Cache Jekyll metadata 🧱
-        uses: actions/cache@v4
-        with:
-          path: |
-            .jekyll-cache
-            .sass-cache
-          key: jekyll-${{ runner.os }}-${{ hashFiles('Gemfile.lock', '_config.yml', '_sass/**', 'assets/css/**') }}
-          restore-keys: |
-            jekyll-${{ runner.os }}-
-      - name: Setup Python 🐍
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: "pip" # caching pip dependencies
-          cache-dependency-path: "requirements.txt"
-      - name: Setup Node.js ⚙️
-        uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-site
         with:
           node-version: "20"
-          cache: "npm"
-      - name: Install JavaScript dependencies
-        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-      - name: Install and Build 🔧
+      - name: Build site
         run: |
-          if ! command -v convert >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+          JEKYLL_ENV=production bundle exec jekyll build
+          if grep -rlE 'Liquid (syntax )?error:' --include='*.html' _site; then
+            echo "A page contains a template error."
+            exit 1
           fi
-          if ! python3 -c "import nbconvert" >/dev/null 2>&1; then
-            python3 -m pip install --upgrade -r requirements.txt
-          fi
-          export JEKYLL_ENV=production
-          bundle exec jekyll build
       - name: Purge unused CSS 🧹
         if: github.event_name != 'pull_request'
-        run: |
-          npx --yes purgecss@latest -c purgecss.config.js
+        run: node_modules/.bin/purgecss -c purgecss.config.js
       - name: Upload built site artifact 📦
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4

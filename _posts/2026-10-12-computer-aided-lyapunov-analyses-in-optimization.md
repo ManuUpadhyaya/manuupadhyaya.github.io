@@ -17,6 +17,18 @@ license: https://creativecommons.org/licenses/by/4.0/
 toc:
   inline: true
 _styles: |
+  body.sticky-bottom-footer > .site-main {
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+  /* Offscreen, clipped MathML remains available to assistive technology.
+     MathJax's visible output and the page's scroll geometry are unchanged. */
+  @media screen {
+    .blog-post mjx-assistive-mml {
+      content-visibility: auto;
+      font-family: math, serif;
+    }
+  }
   #table-of-contents {
     margin: 1.5rem 0 2rem;
   }
@@ -211,7 +223,7 @@ scholar:
   bibliography: lyapunov-blog.bib
   bibliography_template: blog-reference
   bibliography_class: post-references
-  style: assets/bibliography/alpha-citations.csl
+  style: _bibliography/alpha-citations.csl
   sort_by: author
   order: ascending
   group_by: none
@@ -277,7 +289,7 @@ where $$\langle\cdot,\cdot\rangle$$ is the Euclidean inner product and $$\lVert\
 %}
 </div>
 
-<script type="module" src="{{ '/assets/js/quadratic-bounds.js' | relative_url | bust_file_cache }}"></script>
+<script type="module" src="{{ '/assets/js/figures/quadratic-bounds.js' | relative_url | bust_file_cache }}"></script>
 
 #### 2. Fixed Lyapunov functions
 {: #fixed-lyapunov-functions aria-level="2"}
@@ -1347,7 +1359,7 @@ $$
 
 Figure 2 compares these factors as the step size $$\gamma$$ varies.
 
-{% include lyapunov-contraction-figure.liquid %}
+{% include figures/contraction.liquid %}
 
 At the sampled parameter values, the numerical results suggest that function-value suboptimality gives a one-step contraction factor no larger than that for the squared distance to the solution.
 We therefore study the function-value case further by solving $$\mathcal{D}^{\mathrm{SDP}}(0,1,\gamma,\varepsilon,\mu,L,\rho)$$ with the candidate factor suggested by fitting the numerical data in Figure 2:
@@ -1361,7 +1373,7 @@ We therefore study the function-value case further by solving $$\mathcal{D}^{\ma
 
 Figure 3 shows the multipliers returned by the solver. These need not be unique; we look for simple patterns that can guide an explicit proof.
 
-{% include lyapunov-multipliers-figure.liquid %}
+{% include figures/multipliers.liquid %}
 
 ##### 2.5 From numerical multipliers to an exact proof
 {: #closed-form-expressions aria-level="3"}
@@ -1376,7 +1388,7 @@ $$
 can be certified using the following multipliers, obtained by fitting the numerical data in Figure 3:
 
 <div class="table-responsive function-gap-multipliers">
-  <table aria-label="Suggested function-value contraction multipliers">
+  <table class="table-hover" data-toggle="table" aria-label="Suggested function-value contraction multipliers">
     <thead>
       <tr>
         <th scope="col">\(\tau\)</th>
@@ -1635,7 +1647,7 @@ The method is called stationary because $$\gamma$$, $$\alpha$$, and $$\beta$$ ar
 
 <figure class="two-step-methods">
   <div class="table-responsive">
-    <table aria-label="Standard parameter choices for gradient methods with memory">
+    <table class="table-hover" data-toggle="table" aria-label="Standard parameter choices for gradient methods with memory">
       <thead>
         <tr>
           <th scope="col">Method</th>
@@ -2641,7 +2653,7 @@ We can therefore use bisection to search for the smallest contraction factor $$\
 
 For $$\mathcal{M}(k)=\|x^k-x^\star\|^2$$, we now use numerical bisection to estimate the optimal value of $$\eqref{eq:memory-lyapunov-search}$$ for the four methods in [Section 3.1](#gradient-methods-with-memory), using the parameters given there. Figure 4 compares the results with and without the additional constraints $$Q\succcurlyeq0$$ and $$q\geqslant0$$.
 
-{% include lyapunov-memory-figure.liquid %}
+{% include figures/memory.liquid %}
 
 For the parameter choices in [Section 3.1](#gradient-methods-with-memory), the optimal value $$\rho^\star$$ of $$\eqref{eq:memory-lyapunov-search}$$ depends only on the ratio $$L/\mu$$, which explains the horizontal axis in Figure 4 and allows us to compute the curves with $$L=1$$ and $$\mu\in(0,1)$$.
 

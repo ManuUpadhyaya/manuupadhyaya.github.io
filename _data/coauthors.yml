@@ -1,54 +1,13 @@
-"latafat":
-  - firstname: ["Puya"]
-    url: https://pylat.github.io/
-
-"levine":
-  - firstname: ["Sergey"]
-    url: https://people.eecs.berkeley.edu/~svlevine/
-
-"owens":
-  - firstname: ["Andrew"]
-    url: https://andrewowens.com/
-
-"calandra":
-  - firstname: ["Roberto"]
-    url: https://www.robertocalandra.com/
-
-"yuan":
-  - firstname: ["Wenzhen"]
-    url: https://www.ri.cmu.edu/ri-people/wenzhen-yuan/
-
-"lin":
-  - firstname: ["Justin"]
-
-"adelson":
-  - firstname: ["Edward", "Edward H."]
-    url: https://www.csail.mit.edu/person/ted-adelson
-
-"banert":
-  - firstname: ["Sebastian"]
-    url: https://github.com/sbanert
-
-"giselsson":
-  - firstname: ["Pontus"]
-    url: https://portal.research.lu.se/en/persons/pontus-giselsson/
-
-"taylor":
-  - firstname: ["Adrien", "Adrien B."]
-    url: https://adrientaylor.github.io/
-
-"thomsen":
-  - firstname: ["Daniel Berg"]
-    url: https://bergthomsen.com/
-
-"dieuleveut":
-  - firstname: ["Aymeric"]
-    url: https://www.cmap.polytechnique.fr/~aymeric.dieuleveut/
-
-"goujaud":
-  - firstname: ["Baptiste"]
-    url: https://bgoujaud.github.io/
-
-"das gupta":
-  - firstname: ["Shuvomoy"]
-    url: https://shuvomoy.github.io/
+Adrien B. Taylor: https://adrientaylor.github.io/
+Andrew Owens: https://andrewowens.com/
+Aymeric Dieuleveut: https://www.cmap.polytechnique.fr/~aymeric.dieuleveut/
+Baptiste Goujaud: https://bgoujaud.github.io/
+Daniel Berg Thomsen: https://bergthomsen.com/
+Edward H. Adelson: https://www.csail.mit.edu/person/ted-adelson
+Pontus Giselsson: https://portal.research.lu.se/en/persons/pontus-giselsson/
+Puya Latafat: https://pylat.github.io/
+Roberto Calandra: https://www.robertocalandra.com/
+Sebastian Banert: https://github.com/sbanert
+Sergey Levine: https://people.eecs.berkeley.edu/~svlevine/
+Shuvomoy Das Gupta: https://shuvomoy.github.io/
+Wenzhen Yuan: https://www.ri.cmu.edu/ri-people/wenzhen-yuan/

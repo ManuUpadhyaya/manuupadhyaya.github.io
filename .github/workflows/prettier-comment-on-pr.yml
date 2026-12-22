@@ -10,7 +10,6 @@ concurrency:
 
 jobs:
   comment:
-    # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

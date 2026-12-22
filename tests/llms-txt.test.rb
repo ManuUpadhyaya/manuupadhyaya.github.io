@@ -114,3 +114,44 @@ render_fixture(template, minifier_config, baseurl: '', unpublished: false)
 render_fixture(template, minifier_config, baseurl: '', unpublished: true)
 render_fixture(template, minifier_config, baseurl: '/project', unpublished: true)
 render_fixture(template, minifier_config, baseurl: '', unpublished: false, with_posts: false)
+
+require_relative '../_plugins/publication-index'
+
+# Only index papers actually included on a public page. This also covers
+# multiple JSON-LD script blocks and math titles with non-ASCII characters.
+[false, true].each do |private_page|
+  Dir.mktmpdir('publication-index-') do |dir|
+    FileUtils.cp(template, File.join(dir, 'llms.txt'))
+    work = {
+      '@type' => 'ScholarlyArticle', 'name' => 'Convergence [θ ≤ 1/2]',
+      'mainEntityOfPage' => 'https://example.test/publications/#paper',
+      'author' => [{ 'name' => 'Researcher A' }, { 'name' => 'Researcher B' }],
+      'datePublished' => '2025', 'isPartOf' => { 'name' => 'Example journal' },
+      'identifier' => [{ 'propertyID' => 'DOI', 'value' => '10.1234/5678' },
+                       { 'propertyID' => 'arXiv', 'value' => '2501.12345' }]
+    }
+    File.write(File.join(dir, 'publications.html'), <<~HTML)
+      ---
+      permalink: /publications/
+      noindex: #{private_page}
+      ---
+      <script type="application/ld+json">{"@graph":[]}</script>
+      <script type="application/ld+json">#{JSON.generate(work)}</script>
+    HTML
+    site = Jekyll::Site.new(Jekyll.configuration(
+      'source' => dir, 'destination' => File.join(dir, '_site'), 'quiet' => true,
+      'url' => 'https://example.test', 'author' => { 'orcid' => 'https://orcid.org/example' }
+    ))
+    site.process
+    text = File.read(File.join(site.dest, 'llms.txt'))
+    assert(text.include?('[ORCID](https://orcid.org/example)'), 'Show the configured author identity')
+    if private_page
+      assert(!text.include?('#paper') && !text.include?('## Publications'), 'No citations from private pages')
+    else
+      assert(text.include?('[Convergence \[θ ≤ 1/2\]](https://example.test/publications/#paper)'), 'Preserve the title and permalink')
+      assert(text.include?('Researcher A, Researcher B (Example journal, 2025)'), 'Preserve coauthors and venue')
+      assert(text.include?('https://doi.org/10.1234/5678') && text.include?('https://arxiv.org/abs/2501.12345'), 'Link to both primary records')
+    end
+    puts "PASS: publication index with noindex=#{private_page}"
+  end
+end

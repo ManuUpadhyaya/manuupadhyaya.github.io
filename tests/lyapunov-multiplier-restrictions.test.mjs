@@ -7,8 +7,8 @@ import {
   classifyRestriction,
   interpolateRestriction,
   restrictionCurvePoints,
-} from "../assets/js/lyapunov-multiplier-restrictions.mjs";
-import { createParameters, curvePoints } from "../assets/js/lyapunov-multipliers-model.mjs";
+} from "../assets/js/figures/lyapunov-multiplier-restrictions.mjs";
+import { createParameters, curvePoints } from "../assets/js/figures/lyapunov-multipliers-model.mjs";
 
 function fixture() {
   const axes = { epsilon: [0.01, 0.5, 0.9, 0.99], ratio: [0.001, 1 / 3, 0.99], step: [0, 1.5, 1.8, 2] };

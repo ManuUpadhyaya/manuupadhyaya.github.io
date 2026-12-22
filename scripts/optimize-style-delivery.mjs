@@ -17,10 +17,13 @@ if (baseurl && (!baseurl.startsWith("/") || baseurl.startsWith("//") || /[?#]/.t
   throw new Error(`Expected a root-relative site baseurl, received ${JSON.stringify(baseurl)}`);
 }
 
-// Use the production purge policy unchanged, rebased to Jekyll's actual output
+// Use the production purge policy, rebased to Jekyll's actual output
 // directory. Keep the original CSS assets for subsequent watch rebuilds.
 const require = createRequire(import.meta.url);
 const config = require(join(source, "purgecss.config.js"));
+// PurgeCSS would otherwise drop the standalone pseudo-class in MDB's
+// ".disabled,:disabled" rule even when a button can become disabled.
+const safelist = { ...config.safelist, standard: [...(config.safelist?.standard || []), ":disabled"] };
 function outputGlob(pattern) {
   if (typeof pattern !== "string") return pattern;
   const absolute = resolve(source, pattern);
@@ -29,11 +32,26 @@ function outputGlob(pattern) {
 }
 const purge = await new PurgeCSS().purge({
   ...config,
+  safelist,
   content: config.content.map(outputGlob),
   css: config.css.map(outputGlob),
   skippedContentGlobs: (config.skippedContentGlobs || []).map(outputGlob),
 });
 const purged = new Map(purge.map(({ file, css }) => [resolve(file), css]));
+
+// Include state classes added by interactive scripts and lazy-loaded figures.
+const scripts = config.content.filter((pattern) => /\.m?js$/.test(pattern)).map(outputGlob);
+
+async function pageStyles(html, styles) {
+  const trimmed = await new PurgeCSS().purge({
+    ...config,
+    safelist,
+    content: [{ raw: html, extension: "html" }, ...scripts],
+    css: styles.map(({ file, css }) => ({ name: file, raw: css })),
+    keyframes: true, // MDB includes the entire Animate.css library.
+  });
+  return new Map(trimmed.map(({ file, css }) => [file, css]));
+}
 
 function cssUnescape(value) {
   return value.replace(/\\(?:([\da-f]{1,6})\s?|\r\n|[\n\r\f]|(.))/gi, (_match, hex, character) => {
@@ -94,7 +112,16 @@ async function inlinePage(path) {
   const document = parse(html, { sourceCodeLocationInfo: true });
   const pageUrl = `${baseurl}/${relative(dest, path).split(sep).join("/")}`;
   const replacements = [];
+  // Discover opt-in article styles before a browser has to lay out thousands
+  // of equations. Retain their order without reserializing any math markup.
+  const articleStyles = [];
+  let headEnd;
   async function visit(node) {
+    if (node.tagName === "head") headEnd = node.sourceCodeLocation?.endTag?.startOffset;
+    if (node.tagName === "style" && node.attrs.some(({ name }) => name === "data-article-style")) {
+      const { startOffset: start, endOffset: end } = node.sourceCodeLocation;
+      articleStyles.push({ start, end, replacement: "" });
+    }
     if (node.tagName === "link") {
       const attributes = new Map(node.attrs.map(({ name, value }) => [name, value]));
       const rel = (attributes.get("rel") || "").toLowerCase().trim();
@@ -106,7 +133,7 @@ async function inlinePage(path) {
       const url = new URL(href, new URL(pageUrl, origin));
       if (!url.pathname.startsWith(`${baseurl}/`)) return;
       const asset = decodeURIComponent(url.pathname.slice(baseurl.length + 1));
-      if (!/^assets\/css\/(?:(?:bootstrap\.min|main)\.css|mathjax\/[\w-]+\.css)$/.test(asset)) return;
+      if (!/^assets\/css\/(?:(?:bootstrap\.min|mdb\.min|main)\.css|mathjax\/[\w-]+\.css)$/.test(asset)) return;
       const file = join(dest, asset);
       if (!stylesheetCache.has(file)) {
         // An external UTF-8 decoder consumes the initial BOM. Inside an HTML
@@ -119,13 +146,28 @@ async function inlinePage(path) {
       replacements.push({
         start: location.startOffset,
         end: location.endOffset,
-        replacement: `<style${attributesForStyle(node.attrs)}>${stylesheetCache.get(file)}</style>`,
+        attributes: attributesForStyle(node.attrs),
+        file,
+        css: stylesheetCache.get(file),
       });
     }
     for (const child of node.childNodes || []) await visit(child);
   }
   await visit(document);
-  return replacements.length ? { path, html: replaceRanges(html, replacements), count: replacements.length } : null;
+  if (!replacements.length) return null;
+  // Only narrow the shared stylesheets. MathJax already emits page-specific
+  // CSS, and its layout rules and glyph metrics must remain byte-for-byte intact.
+  const styles = await pageStyles(
+    html,
+    replacements.filter(({ file }) => purged.has(file))
+  );
+  for (const item of replacements) item.replacement = `<style${item.attributes}>${styles.get(item.file) ?? item.css}</style>`;
+  const count = replacements.length;
+  if (articleStyles.length && headEnd != null) {
+    const replacement = articleStyles.map(({ start, end }) => html.slice(start, end)).join("");
+    replacements.push(...articleStyles, { start: headEnd, end: headEnd, replacement });
+  }
+  return { path, html: replaceRanges(html, replacements), count };
 }
 
 // Validate every page and stylesheet before writing; malformed/missing assets

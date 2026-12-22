@@ -10,8 +10,6 @@ math: true # enables MathJax for LaTeX expressions coming from papers.bib
 mdb: true
 ---
 
-{% include bib_search.liquid %}
-
 <div class="publications">
 
 <h2 class="bibliography" id="preprints">Preprints</h2>

@@ -2,5 +2,5 @@
 *.sh text eol=lf
 
 # Preserve these upstream files byte-for-byte, including their whitespace.
-assets/fonts/academicons.svg -whitespace
 assets/fonts/roboto-v51/OFL.txt -whitespace
+assets/css/mdb.min.css -whitespace

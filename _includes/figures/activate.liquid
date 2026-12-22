@@ -1,0 +1,29 @@
+<script>
+  (() => {
+    const figure = document.getElementById('{{ include.id }}');
+    figure.dataset.lcState = 'pending';
+    const activate = () =>
+      import('{{ include.module | relative_url | bust_file_cache }}')
+        .then(({ enhanceFigure }) => enhanceFigure(figure))
+        .catch(() => {
+          figure.dataset.lcState = 'unavailable';
+          if (figure.hasAttribute('data-lyapunov-memory')) figure.dataset.memoryState = 'unavailable';
+          const status = figure.querySelector('.lc-status');
+          status.hidden = false;
+          status.textContent = 'This interactive figure is temporarily unavailable.';
+        });
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer.disconnect();
+          activate();
+        },
+        { rootMargin: '300px' }
+      );
+      observer.observe(figure);
+    } else {
+      activate();
+    }
+  })();
+</script>

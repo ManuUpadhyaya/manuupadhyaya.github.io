@@ -1,10 +1,8 @@
 name: Prettier code formatter
 
 on:
-  pull_request:
-    branches:
-      - master
-      - main
+  pull_request: &changes
+    branches: [master, main]
     paths:
       - "**/*.css"
       - "**/*.html"
@@ -20,25 +18,7 @@ on:
       - ".github/workflows/prettier.yml"
       - "package.json"
       - "package-lock.json"
-  push:
-    branches:
-      - master
-      - main
-    paths:
-      - "**/*.css"
-      - "**/*.html"
-      - "**/*.js"
-      - "**/*.mjs"
-      - "**/*.json"
-      - "**/*.liquid"
-      - "**/*.md"
-      - "**/*.scss"
-      - "**/*.yaml"
-      - "**/*.yml"
-      - "!lighthouse_results/**"
-      - ".github/workflows/prettier.yml"
-      - "package.json"
-      - "package-lock.json"
+  push: *changes
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,7 +26,6 @@ concurrency:
 
 jobs:
   check:
-    # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 🛎️

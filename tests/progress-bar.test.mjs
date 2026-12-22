@@ -3,22 +3,30 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
-function loadProgressBar({ resizeObserver = true, navbarHeight = 59 } = {}) {
+function loadProgressBar({ resizeObserver = true, navbarHeight = 59, requestAnimationFrame, native = true } = {}) {
   const windowEvents = new EventTarget();
   const documentEvents = new EventTarget();
   const observations = new Map();
   const attributes = new Map();
-  const progress = { style: {}, setAttribute: (name, value) => attributes.set(name, String(value)) };
+  const writes = [];
+  const progress = {
+    style: {},
+    setAttribute(name, value) {
+      writes.push(name);
+      attributes.set(name, String(value));
+    },
+  };
   const navbar = { offsetHeight: navbarHeight };
   const document = {
     body: { scrollHeight: 2000, style: {} },
     documentElement: { scrollHeight: 2000 },
     getElementById: (id) => (id === "progress" ? progress : id === "navbar" ? navbar : null),
-    createElement: () => ({ max: 1 }),
+    createElement: () => (native ? { max: 1 } : {}),
     querySelectorAll: () => [],
     addEventListener: documentEvents.addEventListener.bind(documentEvents),
   };
   const window = {
+    requestAnimationFrame,
     scrollY: 0,
     innerHeight: 1000,
     getComputedStyle: () => ({ marginTop: "0px", marginBottom: "0px" }),
@@ -43,6 +51,7 @@ function loadProgressBar({ resizeObserver = true, navbarHeight = 59 } = {}) {
   windowEvents.dispatchEvent(new Event("load"));
   return {
     attributes,
+    writes,
     document,
     progress,
     resizeNavbar(height) {
@@ -143,4 +152,42 @@ test("window resizing repositions reading progress without overwriting content c
   resizeWindow(300);
   assert.equal(progress.style.top, "300px");
   assert.equal(document.body.style.paddingTop, "45px");
+});
+
+test("scroll and resize bursts use the latest measurements in a single frame", () => {
+  const frames = [];
+  const { attributes, progress, scroll, resizeWindow, writes } = loadProgressBar({ requestAnimationFrame: (fn) => frames.push(fn) });
+  writes.length = 0;
+  scroll(3000, 100);
+  resizeWindow(120);
+  scroll(4500, 400);
+  assert.equal(frames.length, 1);
+  assert.deepEqual(writes, []);
+  frames.shift()();
+  assert.equal(progress.style.top, "120px");
+  assert.equal(attributes.get("max"), "3500");
+  assert.equal(attributes.get("value"), "400");
+  assert.deepEqual(writes, ["max", "value"]);
+});
+
+test("progress only writes attributes that change, including after content resizing", () => {
+  const { scroll, resizeContent, resizeNavbar, writes } = loadProgressBar();
+  writes.length = 0;
+  scroll(2000, 125);
+  scroll(2000, 125);
+  resizeContent(2000);
+  resizeNavbar(59);
+  assert.deepEqual(writes, ["value"]);
+  resizeContent(4000);
+  assert.deepEqual(writes, ["value", "max"]);
+});
+
+test("the non-native fallback keeps its percentage width as the page changes", () => {
+  const { progress, scroll } = loadProgressBar({ native: false });
+  scroll(3000, 500);
+  assert.equal(progress.style.width, "25%");
+  scroll(1500, 500);
+  assert.equal(progress.style.width, "100%");
+  scroll(900, 0);
+  assert.equal(progress.style.width, "0%");
 });

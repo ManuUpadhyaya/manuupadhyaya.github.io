@@ -12,7 +12,7 @@ import {
   chooseLabelPosition,
   closedFormFunction,
   curveMaximumInRange,
-} from "../assets/js/lyapunov-contraction-model.mjs";
+} from "../assets/js/figures/lyapunov-contraction-model.mjs";
 
 function fixture() {
   return {

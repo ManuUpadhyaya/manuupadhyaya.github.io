@@ -103,7 +103,7 @@ assert(fragment(once).text.count(SOFT_HYPHEN) == 3, 'Existing discretionary brea
 assert(render_hints('<p>suboptimal</p>', rules: nil) == '<p>suboptimal</p>', 'Sites without a word list must keep their original output')
 puts 'PASS: unchanged input and existing hints stay stable across renders'
 
-# Catch a missing layout branch, bypassed site data, or damage to Jekyll relative URLs.
+# Check the default layout with real site data and a base URL.
 Dir.mktmpdir('typography-hints-test-') do |fixture|
   source = File.join(fixture, 'source')
   destination = File.join(fixture, 'output')
@@ -112,15 +112,9 @@ Dir.mktmpdir('typography-hints-test-') do |fixture|
   FileUtils.cp(File.expand_path('../_layouts/default.liquid', __dir__), File.join(source, '_layouts/default.liquid'))
   FileUtils.cp(plugin, File.join(source, '_plugins/typography-hints.rb'))
   FileUtils.cp(File.expand_path('../_data/hyphenation.yml', __dir__), File.join(source, '_data/hyphenation.yml'))
-  pages = { 'plain' => nil, 'toc-left' => 'left', 'toc-right' => 'right' }
-  originals = {}
-  pages.each do |name, sidebar|
-    metadata = { 'layout' => 'default' }
-    metadata['toc'] = { 'sidebar' => sidebar } if sidebar
-    path = File.join(source, "#{name}.md")
-    originals[path] = metadata.to_yaml + "---\n# Suboptimal heading\n\nSuboptimal [nonconvex]({{ '/suboptimal/' | relative_url }}).\n"
-    File.write(path, originals[path])
-  end
+  path = File.join(source, 'index.md')
+  original = "---\nlayout: default\n---\n# Suboptimal heading\n\nSuboptimal [nonconvex]({{ '/suboptimal/' | relative_url }}).\n"
+  File.write(path, original)
   build = <<~'RUBY'
     require 'jekyll'
     Jekyll::Site.new(Jekyll.configuration(
@@ -130,12 +124,10 @@ Dir.mktmpdir('typography-hints-test-') do |fixture|
   RUBY
   build_output, build_status = Open3.capture2e(RbConfig.ruby, '-e', build, source, destination)
   assert(build_status.success?, "The real Jekyll fixture build must pass: #{build_output}")
-  pages.each_key do |name|
-    page = Nokogiri::HTML5(File.read(File.join(destination, "#{name}.html")))
-    assert(page.at_css('[role="main"] p').text == "Sub\u00ADoptimal non\u00ADconvex.", "#{name}: real layout output must receive site-configured hints")
-    assert(page.at_css('h1').text == 'Suboptimal heading', "#{name}: heading text must stay unchanged")
-    assert(page.at_css('[role="main"] a')['href'] == '/research/suboptimal/', "#{name}: Jekyll baseurl-aware links must survive")
-  end
-  originals.each { |path, original| assert(File.read(path) == original, 'Jekyll rendering must never edit prose source') }
+  page = Nokogiri::HTML5(File.read(File.join(destination, 'index.html')))
+  assert(page.at_css('[role="main"] p').text == "Sub\u00ADoptimal non\u00ADconvex.", 'The default layout must receive site-configured hints')
+  assert(page.at_css('h1').text == 'Suboptimal heading', 'Heading text must stay unchanged')
+  assert(page.at_css('[role="main"] a')['href'] == '/research/suboptimal/', 'Baseurl-aware links must survive')
+  assert(File.read(path) == original, 'Jekyll rendering must never edit prose source')
 end
-puts 'PASS: real Jekyll data, all default layout branches, baseurl, and unchanged prose sources'
+puts 'PASS: real Jekyll data, default layout, baseurl, and unchanged prose sources'

@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { generatedFallbacks, multiplierFallbacks, memoryFallbacks, contractionFallback } from "../scripts/generate_lyapunov_print_fallbacks.mjs";
-import * as contraction from "../assets/js/lyapunov-contraction-model.mjs";
-import * as multipliers from "../assets/js/lyapunov-multipliers-model.mjs";
-import * as memory from "../assets/js/lyapunov-memory-model.mjs";
+import {
+  generatedFallbacks,
+  multiplierFallbacks,
+  memoryFallbacks,
+  contractionFallback,
+  readDataset,
+} from "../scripts/figures/generate_lyapunov_print_fallbacks.mjs";
+import * as contraction from "../assets/js/figures/lyapunov-contraction-model.mjs";
+import * as multipliers from "../assets/js/figures/lyapunov-multipliers-model.mjs";
+import * as memory from "../assets/js/figures/lyapunov-memory-model.mjs";
 
-const readDataset = async (name) => JSON.parse(await readFile(new URL(`../assets/data/lyapunov-${name}.json`, import.meta.url), "utf8"));
 const curvePaths = (markup) => [...markup.matchAll(/<path class="([^"]*lc-curve[^"]*)" d="([^"]*)"/g)].map((match) => match[2]);
 
 test("committed inline print plots are reproducible from the current datasets and models", async () => {
   for (const [name, expected] of Object.entries(await generatedFallbacks())) {
-    assert.equal(await readFile(new URL(`../_includes/generated/${name}`, import.meta.url), "utf8"), expected, `Regenerate ${name}`);
+    assert.equal(await readFile(new URL(`../_includes/figures/print/${name}`, import.meta.url), "utf8"), expected, `Regenerate ${name}`);
     assert.doesNotMatch(expected, /NaN|Infinity|<script|<image|<use/);
   }
 });

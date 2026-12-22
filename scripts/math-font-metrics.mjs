@@ -3,7 +3,7 @@ import { create } from "fontkit";
 import wawoff2 from "wawoff2";
 
 const fontDirectory = new URL("../assets/fonts/roboto-v51/", import.meta.url);
-const declarations = readFileSync(new URL("../_includes/roboto-local-fonts.liquid", import.meta.url), "utf8");
+const { fonts } = JSON.parse(readFileSync(new URL("../_data/roboto.json", import.meta.url), "utf8"));
 const variations = new Map();
 
 function unicodeRange(range) {
@@ -13,18 +13,7 @@ function unicodeRange(range) {
 
 // Reuse the site's actual ranges and declaration order, including overlaps.
 // The same variable files are declared for every supported CSS font weight.
-const faces = [...declarations.matchAll(/@font-face\s*\{([\s\S]*?)^\s*\}/gm)]
-  .filter(([, body]) => /font-weight:\s*400\s*;/.test(body))
-  .map(([, body]) => {
-    const filename = body.match(/roboto-v51\/([^'"\s]+\.woff2)/)?.[1];
-    const ranges = body
-      .match(/unicode-range:\s*([^;]+);/)?.[1]
-      .split(",")
-      .map(unicodeRange);
-    if (!filename || !ranges) throw new Error("Cannot read the site's Roboto font declarations");
-    return { filename, ranges };
-  })
-  .reverse();
+const faces = fonts.map(({ filename, range }) => ({ filename, ranges: range.split(",").map(unicodeRange) })).reverse();
 
 if (!faces.length) throw new Error("No local Roboto font declarations found");
 

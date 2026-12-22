@@ -1,0 +1,5 @@
+name: AutoLyap
+description: A Python package for automated Lyapunov-based convergence analyses of first-order optimization and inclusion methods.
+url: https://autolyap.github.io/
+repository: https://github.com/AutoLyap/AutoLyap
+arxiv: "2506.24076"

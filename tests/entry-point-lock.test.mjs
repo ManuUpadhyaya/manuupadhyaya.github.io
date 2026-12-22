@@ -12,8 +12,7 @@ assert.ok(manageLock, "The entry point must expose its lockfile management funct
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), "entry-point-lock-test-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  // The current entry point configures Git globally. Isolate that configuration
-  // so this regression never changes the developer's own Git settings.
+  // Isolate Git settings from the developer's environment.
   const env = { ...process.env, GIT_CONFIG_GLOBAL: join(directory, "gitconfig"), GIT_CONFIG_NOSYSTEM: "1" };
   const run = (command, args) => {
     const result = spawnSync(command, args, { cwd: directory, env, encoding: "utf8" });

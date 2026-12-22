@@ -1,10 +1,11 @@
-name: Blog Lighthouse preview
+name: Lighthouse preview
 
 on:
-  pull_request:
+  pull_request: &changes
     branches: [master, main]
     paths:
       - "assets/**"
+      - "_data/**"
       - "_bibliography/**"
       - "_includes/**"
       - "_layouts/**"
@@ -12,7 +13,6 @@ on:
       - "_plugins/**"
       - "_posts/**"
       - "_sass/**"
-      - "_scripts/**"
       - "scripts/**"
       - "llms.txt"
       - "tests/**"
@@ -20,33 +20,11 @@ on:
       - "Gemfile"
       - "Gemfile.lock"
       - "package*.json"
-      - "requirements.txt"
       - "purgecss.config.js"
       - ".github/scripts/**"
+      - ".github/actions/setup-site/**"
       - ".github/workflows/lighthouse-blog.yml"
-  push:
-    branches: [master, main]
-    paths:
-      - "assets/**"
-      - "_bibliography/**"
-      - "_includes/**"
-      - "_layouts/**"
-      - "_pages/**"
-      - "_plugins/**"
-      - "_posts/**"
-      - "_sass/**"
-      - "_scripts/**"
-      - "scripts/**"
-      - "llms.txt"
-      - "tests/**"
-      - "_config.yml"
-      - "Gemfile"
-      - "Gemfile.lock"
-      - "package*.json"
-      - "requirements.txt"
-      - "purgecss.config.js"
-      - ".github/scripts/**"
-      - ".github/workflows/lighthouse-blog.yml"
+  push: *changes
   workflow_dispatch:
 
 permissions:
@@ -63,35 +41,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3.13"
-          bundler-cache: true
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements.txt
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-site
         with:
           node-version: "22"
-      - name: Install test dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund --ignore-scripts
+          cache-jekyll: "false"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: Test blog behavior and MathJax rendering
         run: |
           MATHJAX_SOURCE_DIR="$GITHUB_WORKSPACE/node_modules/@mathjax/src" node --test tests/*.test.mjs
-          bundle exec ruby tests/cache-bust.test.rb
-          bundle exec ruby tests/terser-cache.test.rb
-          bundle exec ruby tests/llms-txt.test.rb
-          bundle exec ruby tests/blog-citation-metadata.test.rb
-          bundle exec ruby tests/blog-citation-format.test.rb
-          bundle exec ruby tests/roboto-local-fonts.test.rb
-          bundle exec ruby tests/typography-hints.test.rb
-          bundle exec ruby tests/figure-cache-key.test.rb
-          bundle exec ruby tests/mathjax-prerender.test.rb
+          for test in tests/*.test.rb; do
+            bundle exec ruby "$test"
+          done
       - name: Test compressed preview server
         run: python3 -m unittest discover -s .github/scripts -p 'test_serve_lighthouse.py'
       - name: Test production CSS typography preservation
@@ -100,17 +62,11 @@ jobs:
         env:
           JEKYLL_ENV: production
         run: |
-          if ! command -v convert >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
-          fi
-          if ! python3 -c "import nbconvert" >/dev/null 2>&1; then
-            python3 -m pip install --upgrade -r requirements.txt
-          fi
           bundle exec jekyll build --unpublished
-          npx --yes purgecss@latest -c purgecss.config.js
+          node_modules/.bin/purgecss -c purgecss.config.js
       - name: Install Lighthouse
         run: npm install --global lighthouse@13.5.0
-      - name: Audit blog index and article on mobile and desktop
+      - name: Audit homepage, blog index and article on mobile and desktop
         run: |
           python3 .github/scripts/serve-lighthouse.py --port 8080 --directory _site > "$RUNNER_TEMP/blog-preview-server.log" 2>&1 &
           PREVIEW_SERVER_PID=$!
