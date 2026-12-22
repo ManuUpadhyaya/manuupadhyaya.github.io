@@ -41,15 +41,20 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  const href = anchor.getAttribute("href");
+  const href = anchor.getAttribute("href")?.trim();
 
-  if (!href) {
+  if (!href || href.startsWith("#")) {
     return;
   }
 
-  const normalizedHref = href.trim();
+  let url;
+  try {
+    url = new URL(anchor.href, window.location.origin);
+  } catch {
+    return;
+  }
 
-  if (normalizedHref === "" || normalizedHref.startsWith("#") || normalizedHref.toLowerCase().startsWith("javascript:")) {
+  if (!["http:", "https:", "mailto:"].includes(url.protocol)) {
     return;
   }
 
@@ -60,18 +65,8 @@ document.addEventListener("click", (event) => {
     page_path: window.location.pathname,
   };
 
-  if (normalizedHref.toLowerCase().startsWith("mailto:")) {
-    trackAnalyticsEvent("email_click", {
-      ...sharedParams,
-    });
-    return;
-  }
-
-  let url;
-
-  try {
-    url = new URL(anchor.href, window.location.origin);
-  } catch {
+  if (url.protocol === "mailto:") {
+    trackAnalyticsEvent("email_click", sharedParams);
     return;
   }
 
@@ -86,7 +81,7 @@ document.addEventListener("click", (event) => {
     return;
   }
 
-  if (!/^https?:$/.test(url.protocol) || url.origin === window.location.origin) {
+  if (url.origin === window.location.origin) {
     return;
   }
 
