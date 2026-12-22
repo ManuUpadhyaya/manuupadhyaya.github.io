@@ -1,13 +1,14 @@
 name: Axe accessibility testing
 
 on:
-  push:
-    branches:
-      - master
-      - main
+  push: &changes
+    branches: [master, main]
     paths:
       - "assets/**"
-      - "**.bib"
+      - "_bibliography/**"
+      - "_data/**"
+      - "package*.json"
+      - "**.mjs"
       - "**.html"
       - "**.js"
       - "**.liquid"
@@ -18,31 +19,10 @@ on:
       - "favicon.ico"
       - "Gemfile"
       - "Gemfile.lock"
-      - "requirements.txt"
       - "robots.txt"
       - "site.webmanifest"
       - "!lighthouse_results/**"
-  pull_request:
-    branches:
-      - master
-      - main
-    paths:
-      - "assets/**"
-      - "**.bib"
-      - "**.html"
-      - "**.js"
-      - "**.liquid"
-      - "**.rb"
-      - "**.scss"
-      - "**/*.md"
-      - "**.yml"
-      - "favicon.ico"
-      - "Gemfile"
-      - "Gemfile.lock"
-      - "requirements.txt"
-      - "robots.txt"
-      - "site.webmanifest"
-      - "!lighthouse_results/**"
+  pull_request: *changes
   workflow_dispatch:
     inputs:
       url:
@@ -58,52 +38,18 @@ concurrency:
 
 jobs:
   check:
-    # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3.13"
-          bundler-cache: true
-      - name: Cache Jekyll metadata 🧱
-        uses: actions/cache@v4
-        with:
-          path: |
-            .jekyll-cache
-            .sass-cache
-          key: jekyll-${{ runner.os }}-${{ hashFiles('Gemfile.lock', '_config.yml', '_sass/**', 'assets/css/**') }}
-          restore-keys: |
-            jekyll-${{ runner.os }}-
-      - name: Setup Python 🐍
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: "pip"
-          cache-dependency-path: "requirements.txt"
-      - name: Setup Node.js ⚙️
-        uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-site
         with:
           node-version: "24"
-          cache: "npm"
-      - name: Install JavaScript dependencies
-        run: npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-      - name: Install and Build 🔧
-        run: |
-          if ! command -v convert >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
-          fi
-          if ! python3 -c "import nbconvert" >/dev/null 2>&1; then
-            python3 -m pip install --upgrade -r requirements.txt
-          fi
-          export JEKYLL_ENV=production
-          bundle exec jekyll build
+      - name: Build site
+        run: JEKYLL_ENV=production bundle exec jekyll build
       - name: Purge unused CSS 🧹
-        run: |
-          npx --yes purgecss@latest -c purgecss.config.js
+        run: node_modules/.bin/purgecss -c purgecss.config.js
       - name: Install Axe and matching ChromeDriver 🚗
         run: |
           CHROME_VERSION="$(google-chrome --version | sed -E 's/.* ([0-9]+)\..*/\1/')"

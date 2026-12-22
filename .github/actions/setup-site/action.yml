@@ -1,0 +1,36 @@
+name: Set up the site
+description: Install the pinned Jekyll and Node dependencies and ImageMagick.
+inputs:
+  node-version:
+    description: Node.js version for the job
+    required: true
+  cache-jekyll:
+    description: Reuse metadata for published pages only
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "3.3.13"
+        bundler-cache: true
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+    - uses: actions/cache@v4
+      if: inputs.cache-jekyll == 'true'
+      with:
+        path: |
+          .jekyll-cache
+          .sass-cache
+        key: jekyll-${{ runner.os }}-${{ hashFiles('Gemfile.lock', '_config.yml', '_sass/**', 'assets/css/**') }}
+        restore-keys: |
+          jekyll-${{ runner.os }}-
+    - shell: bash
+      run: |
+        npm ci --prefer-offline --no-audit --no-fund --ignore-scripts
+        if ! command -v convert >/dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends imagemagick
+        fi

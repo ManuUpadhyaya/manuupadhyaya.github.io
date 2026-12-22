@@ -132,7 +132,6 @@ exclude:
   - package-lock.json
   - purgecss.config.js
   - README.md
-  - requirements.txt
   - lighthouse_results/
   - lighthouse-report*.html
   - lighthouse-report*.json
