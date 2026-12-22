@@ -1,19 +1,34 @@
 # Manu Upadhyaya
 
-> Personal website of Manu Upadhyaya, a postdoctoral researcher at Inria Paris and École Polytechnique. He develops principled approaches and computer-assisted techniques for the design and analysis of optimization algorithms.
+> Manu Upadhyaya researches first-order optimization methods and computer-assisted Lyapunov analysis at Inria Paris, ENS and École Polytechnique.
 
 ## Site
 
 - [About](https://manuupadhyaya.github.io/): Research profile, affiliations, and contact information.
+- [Curriculum vitae](https://manuupadhyaya.github.io/share/CV.pdf): Academic background and research experience.
+- [News](https://manuupadhyaya.github.io/news/): Research announcements, visits and talks.
 - [Publications](https://manuupadhyaya.github.io/publications/): Research papers and preprints.
 - [Software](https://manuupadhyaya.github.io/software/): Optimization research software, including AutoLyap.
 - [Teaching](https://manuupadhyaya.github.io/teaching/): Courses and teaching materials.
 - [Blog](https://manuupadhyaya.github.io/blog/): Articles on optimization and convergence analysis.
 - [Blog feed](https://manuupadhyaya.github.io/feed.xml): Atom feed for published blog posts.
+- [ORCID](https://orcid.org/0000-0002-8235-0789): Researcher identifier for Manu Upadhyaya.
+- [AutoLyap](https://autolyap.github.io/): A Python package for automated Lyapunov-based convergence analyses of first-order optimization and inclusion methods. [Source code](https://github.com/AutoLyap/AutoLyap).
 
 
 ## Blog posts
 
-- [Computer-aided Lyapunov analyses in optimization](https://manuupadhyaya.github.io/blog/computer-aided-lyapunov-analyses-in-optimization/): Computer-aided Lyapunov analyses of gradient methods with inexact gradients and memory using interpolation inequalities and semidefinite feasibility.
+- [Computer-aided Lyapunov analyses in optimization](https://manuupadhyaya.github.io/blog/computer-aided-lyapunov-analyses-in-optimization/): Computer-aided Lyapunov analyses of gradient methods with inexact gradients and memory using interpolation inequalities and semidefinite feasibility. [DOI](https://doi.org/10.5281/zenodo.23521024).
 
+## Publications
 
+- [An optimal first-order method for smooth and strongly convex composite optimization and its stationary limit](https://manuupadhyaya.github.io/publications/#upadhyaya2026optimalfirstordermethodsmooth): Manu Upadhyaya, Daniel Berg Thomsen, Aymeric Dieuleveut, Adrien B. Taylor (2026). [arXiv](https://arxiv.org/abs/2605.22929)
+- [The Chambolle-Pock method converges weakly with 0 < θ ≤ 1/2 and τσ‖L‖² < 4θ(2−θ)/(1 − 2θ + 9θ² − 4θ³)](https://manuupadhyaya.github.io/publications/#upadhyaya2026chambollepockmethodalsoconverges): Manu Upadhyaya (2026). [arXiv](https://arxiv.org/abs/2604.06423)
+- [The AutoLyap software suite for computer-assisted Lyapunov analyses of first-order methods](https://manuupadhyaya.github.io/publications/#upadhyaya2026autolyap): Manu Upadhyaya, Shuvomoy Das Gupta, Adrien B. Taylor, Sebastian Banert, Pontus Giselsson (2026). [arXiv](https://arxiv.org/abs/2506.24076)
+- [A Lyapunov analysis of Korpelevich’s extragradient method with fast and flexible extensions](https://manuupadhyaya.github.io/publications/#upadhyaya2026lyapunovanalysiskorpelevichsextragradient): Manu Upadhyaya, Puya Latafat, Pontus Giselsson (Mathematical Programming, 2026). [arXiv](https://arxiv.org/abs/2502.00119) [DOI](https://doi.org/10.1007/s10107-025-02322-0)
+- [Automated tight Lyapunov analysis for first-order methods](https://manuupadhyaya.github.io/publications/#upadhyaya2025tight_lyapunov_analysis): Manu Upadhyaya, Sebastian Banert, Adrien B. Taylor, Pontus Giselsson (Mathematical Programming, 2025). [arXiv](https://arxiv.org/abs/2302.06713) [DOI](https://doi.org/10.1007/s10107-024-02061-8)
+- [The Chambolle-Pock method converges weakly with θ > 1/2 and τσ‖L‖² < 4/(1+2θ)](https://manuupadhyaya.github.io/publications/#banert2025chambollepockmethodconverges): Sebastian Banert, Manu Upadhyaya, Pontus Giselsson (Optimization Letters, 2025). [arXiv](https://arxiv.org/abs/2309.03998) [DOI](https://doi.org/10.1007/s11590-025-02250-0)
+- [Finding simple proofs for first-order optimization](https://manuupadhyaya.github.io/publications/#thomsen2026findingsimpleproofs): Daniel Berg Thomsen, Manu Upadhyaya, Baptiste Goujaud, Aymeric Dieuleveut, Adrien B. Taylor (NeurIPS, 2026). [arXiv](https://arxiv.org/abs/2607.08753)
+- [The feeling of success: Does touch sensing help predict grasp outcomes?](https://manuupadhyaya.github.io/publications/#calandra2017feeling): Roberto Calandra, Andrew Owens, Manu Upadhyaya, Wenzhen Yuan, Justin Lin, Edward H. Adelson, Sergey Levine (Conference on Robot Learning (CoRL), 2017). [arXiv](https://arxiv.org/abs/1710.05512)
+- [Lyapunov analyses for first-order methods: Theory, automation, and algorithm design](https://manuupadhyaya.github.io/publications/#thesis2025): Manu Upadhyaya (2025). [Record](https://lup.lub.lu.se/search/publication/a006046c-9dc6-446b-b625-f129587c9674)
+- [Covariance matrix regularization for portfolio selection: Achieving desired risk](https://manuupadhyaya.github.io/publications/#lynx2020): Manu Upadhyaya (2020). [Record](https://lup.lub.lu.se/student-papers/search/publication/9005476)
