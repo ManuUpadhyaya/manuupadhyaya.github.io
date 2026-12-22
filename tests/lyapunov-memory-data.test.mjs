@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { validateDataset, METHODS, MODES } from "../assets/js/lyapunov-memory-model.mjs";
+import { validateDataset, METHODS, MODES } from "../assets/js/figures/lyapunov-memory-model.mjs";
 
 function dataset() {
   const path = new URL("../assets/data/lyapunov-memory.json", import.meta.url);

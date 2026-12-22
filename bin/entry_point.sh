@@ -1,59 +1,54 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "Entry point script running"
-
-CONFIG_FILE=_config.yml
-
-# Function to manage Gemfile.lock
 manage_gemfile_lock() {
-    git config --global --add safe.directory '*'
-    if command -v git &> /dev/null && [ -f Gemfile.lock ]; then
-        if git ls-files --error-unmatch Gemfile.lock &> /dev/null; then
-            echo "Gemfile.lock is tracked by git, keeping it intact"
-            # Keep intentional local dependency edits when the preview restarts.
-        else
-            echo "Gemfile.lock is not tracked by git, removing it"
-            rm Gemfile.lock
-        fi
+    # Never reset tracked edits, including when a bind mount has a different owner.
+    local untracked
+    if [[ -f Gemfile.lock ]] && untracked=$(git -c safe.directory="$PWD" ls-files --others -- Gemfile.lock 2>/dev/null) && [[ "$untracked" == Gemfile.lock ]]; then
+        rm Gemfile.lock
     fi
 }
 
 install_node_dependencies() {
-    [[ -f package-lock.json ]] || return 0
-    local lock_digest
-    lock_digest=$(node -p "require('crypto').createHash('sha256').update(require('fs').readFileSync('package-lock.json')).digest('hex')")
-    if [[ -f node_modules/.math-build-lock ]] && [[ "$(cat node_modules/.math-build-lock)" == "$lock_digest" ]]; then
-        return 0
+    local digest
+    digest=$(sha256sum package-lock.json)
+    if [[ -f node_modules/.math-build-lock && "$(<node_modules/.math-build-lock)" == "$digest" ]]; then
+        return
     fi
 
-    echo "Installing JavaScript dependencies for current package-lock.json"
     npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
-    printf '%s\n' "$lock_digest" > node_modules/.math-build-lock
+    printf '%s\n' "$digest" > node_modules/.math-build-lock
 }
 
-start_jekyll() {
+stop_children() {
+    local pid
+    for pid in "${jekyll_pid:-}" "${watch_pid:-}"; do
+        [[ -n "$pid" ]] || continue
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    done
+    jekyll_pid=
+    watch_pid=
+}
+
+serve_args=(--watch --port=8080 --host=0.0.0.0 --livereload --trace --force_polling)
+if [[ "${JEKYLL_ENV:-}" == development ]]; then
+    serve_args+=(--unpublished)
+fi
+
+trap stop_children EXIT
+trap 'exit 0' INT TERM
+while true; do
     manage_gemfile_lock
     install_node_dependencies
-    if ! bundle check >/dev/null 2>&1; then
-        echo "Installing missing gems for current Gemfile.lock"
-        bundle install
-    fi
-    local serve_args=(--watch --port=8080 --host=0.0.0.0 --livereload --verbose --trace --force_polling)
-    if [[ "${JEKYLL_ENV:-}" == "development" ]]; then
-        serve_args+=(--unpublished)
-    fi
+    bundle check >/dev/null || bundle install
     bundle exec jekyll serve "${serve_args[@]}" &
-}
+    jekyll_pid=$!
 
-start_jekyll
-
-while true; do
-    inotifywait -q -e modify,move,create,delete $CONFIG_FILE
-    if [ $? -eq 0 ]; then
-        echo "Change detected to $CONFIG_FILE, restarting Jekyll"
-        jekyll_pid=$(pgrep -f jekyll)
-        kill -KILL $jekyll_pid
-        start_jekyll
-    fi
+    # Watch the directory so atomic file replacements trigger a restart too.
+    inotifywait -qq -e close_write,moved_to,create --include '(^|/)_config\.yml$' . &
+    watch_pid=$!
+    wait -n -p finished "$jekyll_pid" "$watch_pid"
+    [[ "$finished" == "$watch_pid" ]] || exit 0
+    stop_children
 done

@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { createDatasetSelection, toggleZeroMask } from "../assets/js/lyapunov-multipliers-loading.mjs";
+import { gzipSync } from "node:zlib";
+import { fetchJsonDataset } from "../assets/js/figures/lyapunov-data.mjs";
+import { createDatasetSelection, toggleZeroMask } from "../assets/js/figures/lyapunov-multipliers-loading.mjs";
 
 async function serverFor(t, handler) {
   const server = createServer(handler);
@@ -12,6 +14,18 @@ async function serverFor(t, handler) {
   });
   return `http://127.0.0.1:${server.address().port}`;
 }
+
+test("dataset loading handles plain JSON, static gzip archives, and gzip decoded by HTTP", async (t) => {
+  const data = { values: [0, 0.125, null] };
+  const json = JSON.stringify(data);
+  const origin = await serverFor(t, (request, response) => {
+    if (request.url === "/encoded.json.gz") response.setHeader("Content-Encoding", "gzip");
+    response.end(request.url === "/index.json" ? json : gzipSync(json));
+  });
+  assert.deepEqual(await fetchJsonDataset(`${origin}/index.json`), data);
+  assert.deepEqual(await fetchJsonDataset(`${origin}/samples.json.gz?v1`), data);
+  assert.deepEqual(await fetchJsonDataset(new URL("/encoded.json.gz", origin)), data);
+});
 
 test("each component button toggles only its own zero constraint and all 128 combinations remain selectable", () => {
   assert.equal(toggleZeroMask(0, 0), 1);

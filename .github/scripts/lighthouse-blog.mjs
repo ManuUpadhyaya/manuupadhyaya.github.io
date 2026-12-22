@@ -8,6 +8,7 @@ if (origin.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes
   throw new Error("Lighthouse previews must use a local HTTP server");
 }
 const pages = [
+  { name: "Homepage", path: "/" },
   { name: "Blog index", path: "/blog/" },
   { name: "Lyapunov article", path: "/blog/computer-aided-lyapunov-analyses-in-optimization/" },
 ];
@@ -18,7 +19,7 @@ const profiles = [
 const categories = ["performance", "accessibility", "best-practices", "seo"];
 const reports = await mkdtemp(join(tmpdir(), "blog-lighthouse-"));
 const summary = [
-  "## Blog Lighthouse preview",
+  "## Lighthouse preview",
   "",
   "Production build including unpublished posts, served only on this runner with gzip compression. Lighthouse 13.5.0; the CPU settings match the production badges.",
   "",

@@ -1,1 +1,1 @@
-nbconvert
+# GitHub Actions uses this file as its cache key. The site build needs no Python packages.

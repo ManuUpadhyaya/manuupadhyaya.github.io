@@ -10,7 +10,7 @@ const kinds = [
 ];
 
 async function loadRenderer(name) {
-  const file = new URL(`../assets/js/lyapunov-${name}.js`, import.meta.url);
+  const file = new URL(`../assets/js/figures/lyapunov-${name}.js`, import.meta.url);
   const source = (await readFile(file, "utf8")).replace(/from "(\.\/[^\"]+)"/g, (_, dependency) => `from "${new URL(dependency, file)}"`);
   return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 }
@@ -26,6 +26,7 @@ function figureFor(prefix) {
     removeAttribute() {},
   }));
   return {
+    hasAttribute: (name) => name === "data-lyapunov-memory" && prefix === "memory",
     dataset: { lcUrl: "data.json", lmUrl: "data.json", memoryUrl: "data.json" },
     controls,
     querySelector(selector) {
@@ -41,7 +42,9 @@ function figureFor(prefix) {
 
 for (const { name, prefix } of kinds) {
   test(`${name}: lazy bootstrap preserves loading until activation, then module failure exposes the fallback`, async () => {
-    const template = await readFile(new URL(`../_includes/lyapunov-${name}-figure.liquid`, import.meta.url), "utf8");
+    const markup = await readFile(new URL(`../_includes/figures/${name}.liquid`, import.meta.url), "utf8");
+    assert.ok(markup.includes(`module="/assets/js/figures/lyapunov-${name}.js"`));
+    const template = await readFile(new URL("../_includes/figures/activate.liquid", import.meta.url), "utf8");
     const source = [...template.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].at(-1)[1];
     const figure = figureFor(prefix);
     let onIntersection;

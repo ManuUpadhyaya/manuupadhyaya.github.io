@@ -1,83 +1,31 @@
-{% assign has_google_verification = false %}
-{% assign has_bing_verification = false %}
 {% if site.enable_google_verification and site.google_site_verification != blank %}
-  {% assign has_google_verification = true %}
-{% endif %}
-{% if site.enable_bing_verification and site.bing_site_verification != blank %}
-  {% assign has_bing_verification = true %}
+  <meta name="google-site-verification" content="{{ site.google_site_verification }}">
 {% endif %}
 
-{% if has_google_verification or has_bing_verification %}
-  <!-- Website verification -->
-  {% if has_google_verification %}
-    <meta name="google-site-verification" content="{{ site.google_site_verification }}">
-  {% endif %}
-  {% if has_bing_verification %}
-    <meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
-  {% endif %}
-{% endif %}
-
-{% capture author_name %}{{ site.first_name }}{% if site.middle_name %} {{ site.middle_name }}{% endif %} {{ site.last_name }}{% endcapture %}
-{% assign author_name = author_name | strip %}
-{% if site.title == 'blank' %}
-  {% assign site_title = author_name %}
-{% else %}
-  {% assign site_title = site.title %}
-{% endif %}
-{% if page.seo_title != null and page.seo_title != '' %}
+{% capture author_name %}{{ site.first_name }} {{ site.last_name }}{% endcapture %}
+{% assign site_title = site.title | default: author_name %}
+{% if page.seo_title and page.seo_title != '' %}
   {% assign document_title = page.seo_title %}
-{% elsif page.url == '/blog/index.html' %}
-  {% capture document_title %}{{ page.title }} | {{ site_title }}{% endcapture %}
-{% elsif page.title != 'blank' and page.url != '/' %}
-  {% if page.title == null or page.title == '' %}
-    {% capture document_title %}{{ page.date | date: '%Y' }} | {{ site_title }}{% endcapture %}
-  {% else %}
-    {% capture document_title %}{{ page.title }} | {{ site_title }}{% endcapture %}
-  {% endif %}
-{% else %}
+{% elsif page.url == '/' %}
   {% assign document_title = site_title %}
+{% else %}
+  {% assign year = page.date | date: '%Y' %}
+  {% capture document_title %}{{ page.title | default: year }} | {{ site_title }}{% endcapture %}
 {% endif %}
 {% assign document_title = document_title | strip | strip_newlines %}
-{% assign meta_description = page.seo_description %}
-{% if meta_description == null or meta_description == '' %}
-  {% assign meta_description = page.description %}
-{% endif %}
-{% if meta_description == null or meta_description == '' %}
-  {% assign meta_description = page.entry.abstract %}
-{% endif %}
-{% if meta_description == null or meta_description == '' %}
-  {% assign meta_description = site.description %}
-{% endif %}
-{% assign meta_description = meta_description | strip | strip_html | strip_newlines %}
+{% assign meta_description = page.seo_description | default: page.description | default: site.description | strip | strip_html | strip_newlines %}
 {% assign canonical_url = page.citation_url | default: page.url | replace: 'index.html', '' | absolute_url %}
-{% assign page_display_title = page.title %}
-{% if page_display_title == null or page_display_title == '' or page_display_title == 'blank' %}
-  {% assign page_display_title = site_title %}
-{% endif %}
-{% assign raw_og_image = page.og_image %}
-{% if raw_og_image == null or raw_og_image == '' %}
-  {% assign raw_og_image = site.og_image %}
-{% endif %}
-{% assign og_image = raw_og_image | absolute_url %}
-{% assign og_image_alt = page.og_image_alt %}
-{% if og_image_alt == null or og_image_alt == '' %}
-  {% assign og_image_alt = site.og_image_alt %}
-{% endif %}
-{% if og_image_alt == null or og_image_alt == '' %}
-  {% assign og_image_alt = author_name %}
-{% endif %}
+{% assign page_display_title = page.title | default: site_title %}
+{% assign og_image = page.og_image | default: site.og_image | absolute_url %}
+{% assign og_image_alt = page.og_image_alt | default: site.og_image_alt | default: author_name %}
 {% assign og_locale = site.og_locale | default: site.lang %}
 {% assign og_image_type = page.og_image_type | default: site.og_image_type %}
 {% assign og_image_width = page.og_image_width | default: site.og_image_width %}
 {% assign og_image_height = page.og_image_height | default: site.og_image_height %}
 {% assign is_homepage = false %}
-{% assign is_publications_page = false %}
 {% assign is_collection_page = false %}
 {% if page.url == '/' %}
   {% assign is_homepage = true %}
-{% endif %}
-{% if page.url == '/publications/' %}
-  {% assign is_publications_page = true %}
 {% endif %}
 {% if page.url == '/publications/' or page.url == '/news/' or page.url == '/software/' or page.url == '/blog/' %}
   {% assign is_collection_page = true %}
@@ -90,7 +38,6 @@
 <!-- Standard metadata -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>{{ document_title | escape }}</title>
 <meta name="author" content="{{ author_name | escape }}">
 <meta name="description" content="{{ meta_description | escape }}">
@@ -146,7 +93,7 @@
   {% endif %}
 
   <!-- Twitter card -->
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="{% if og_image_width >= 600 and og_image_height >= 315 %}summary_large_image{% else %}summary{% endif %}">
   <meta name="twitter:title" content="{{ document_title | escape }}">
   <meta name="twitter:description" content="{{ meta_description | escape }}">
   <meta name="twitter:url" content="{{ canonical_url }}">
@@ -154,19 +101,14 @@
     <meta name="twitter:image" content="{{ og_image }}">
     <meta name="twitter:image:alt" content="{{ og_image_alt | escape }}">
   {% endif %}
-  {% if site.x_username %}
-    <meta name="twitter:site" content="@{{ site.x_username }}">
-    <meta name="twitter:creator" content="@{{ site.x_username }}">
-  {% endif %}
 {% endif %}
 
 {% if site.serve_schema_org %}
   <!-- Schema.org -->
   {% assign socials = site.data.socials %}
   {% assign sameaslinks = '' | split: ',' %}
-  {% if socials.orcid_id %}
-    {% capture link %}https://orcid.org/{{ socials.orcid_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
+  {% if site.author.orcid %}
+    {% assign sameaslinks = sameaslinks | push: site.author.orcid %}
   {% endif %}
   {% if is_blog_post and page.citation_author_orcid %}
     {% assign sameaslinks = sameaslinks | push: page.citation_author_orcid | uniq %}
@@ -175,132 +117,12 @@
     {% capture link %}https://scholar.google.com/citations?user={{ socials.scholar_userid }}{% endcapture %}
     {% assign sameaslinks = sameaslinks | push: link %}
   {% endif %}
-  {% if socials.semanticscholar_id %}
-    {% capture link %}https://www.semanticscholar.org/author/{{ socials.semanticscholar_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.publons_id %}
-    {% capture link %}https://publons.com/a/{{ socials.publons_id }}/{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.lattes_id %}
-    {% capture link %}https://lattes.cnpq.br/{{ socials.lattes_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.osf_id %}
-    {% capture link %}https://osf.io/{{ socials.osf_id }}/{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.research_gate_profile %}
-    {% capture link %}https://www.researchgate.net/profile/{{ socials.research_gate_profile }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.scopus_id %}
-    {% capture link %}https://www.scopus.com/authid/detail.uri?authorId={{ socials.scopus_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
   {% if socials.github_username %}
     {% capture link %}https://github.com/{{ socials.github_username }}{% endcapture %}
     {% assign sameaslinks = sameaslinks | push: link %}
   {% endif %}
-  {% if socials.telegram_username %}
-    {% capture link %}https://telegram.me/{{ socials.telegram_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
   {% if socials.linkedin_username %}
     {% capture link %}https://www.linkedin.com/in/{{ socials.linkedin_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.x_username %}
-    {% capture link %}https://twitter.com/{{ socials.x_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.mastodon_username %}
-    {% capture link %}https://{{ socials.mastodon_username  }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.medium_username %}
-    {% capture link %}https://medium.com/@{{ socials.medium_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.quora_username %}
-    {% capture link %}https://www.quora.com/profile/{{ socials.quora_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.blogger_url %}
-    {% capture link %}{{ socials.blogger_url }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.work_url %}
-    {% capture link %}{{ socials.work_url }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.wikidata_id %}
-    {% capture link %}https://www.wikidata.org/wiki/{{ socials.wikidata_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.wikipedia_id %}
-    {% capture link %}https://wikipedia.org/wiki/User:{{ socials.wikipedia_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.strava_userid %}
-    {% capture link %}https://www.strava.com/athletes/{{ socials.strava_userid }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.keybase_username %}
-    {% capture link %}https://keybase.io/{{ socials.keybase_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.gitlab_username %}
-    {% capture link %}https://gitlab.com/{{ socials.gitlab_username }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.dblp_url %}
-    {% capture link %}{{ socials.dblp_url }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.stackoverflow_id %}
-    {% capture link %}https://stackoverflow.com/users/{{ socials.stackoverflow_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.kaggle_id %}
-    {% capture link %}https://www.kaggle.com/{{ socials.kaggle_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.lastfm_id %}
-    {% capture link %}https://www.last.fm/user/{{ socials.lastfm_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.spotify_id %}
-    {% capture link %}https://open.spotify.com/user/{{ socials.spotify_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.pinterest_id %}
-    {% capture link %}https://www.pinterest.com/{{ socials.pinterest_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.unsplash_id %}
-    {% capture link %}https://unsplash.com/@{{ socials.unsplash_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.instagram_id %}
-    {% capture link %}https://instagram.com/{{ socials.instagram_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.facebook_id %}
-    {% capture link %}https://facebook.com/{{ socials.facebook_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.youtube_id %}
-    {% capture link %}https://youtube.com/@{{ socials.youtube_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.discord_id %}
-    {% capture link %}https://discord.com/users/{{ socials.discord_id }}{% endcapture %}
-    {% assign sameaslinks = sameaslinks | push: link %}
-  {% endif %}
-  {% if socials.zotero_username %}
-    {% capture link %}https://www.zotero.org/{{ socials.zotero_username }}{% endcapture %}
     {% assign sameaslinks = sameaslinks | push: link %}
   {% endif %}
   {% assign home_url = '/' | absolute_url %}
@@ -345,6 +167,11 @@
               "@type": "Organization",
               "name": "Inria Paris",
               "url": "https://www.inria.fr/fr/centre-inria-de-paris"
+            },
+            {
+              "@type": "Organization",
+              "name": "École Normale Supérieure",
+              "url": "https://www.ens.psl.eu/en"
             },
             {
               "@type": "Organization",
@@ -412,12 +239,27 @@
           }{% endunless %}{% if is_homepage %},
           "mainEntity": {
             "@id": {{ person_id | jsonify }}
-          }{% endif %}
+          }{% elsif page.url == '/software/' and site.data.autolyap %},
+          "mainEntity": {
+            "@type": "SoftwareSourceCode",
+            "@id": {{ canonical_url | append: '#autolyap' | jsonify }},
+            "name": {{ site.data.autolyap.name | jsonify }},
+            "description": {{ site.data.autolyap.description | jsonify }},
+            "url": {{ site.data.autolyap.url | jsonify }},
+            "codeRepository": {{ site.data.autolyap.repository | jsonify }},
+            "programmingLanguage": "Python",
+            "subjectOf": {
+              "@id": {{ site.data.autolyap.arxiv | prepend: 'https://arxiv.org/abs/' | append: '#article' | jsonify }}
+            }
+          }{% elsif is_article_schema %},
+          "mainEntityOfPage": {{ canonical_url | jsonify }},
+          "publisher": { "@id": {{ person_id | jsonify }} }{% endif %}
           {% if page.date %},
           "datePublished": {{ page.date | date_to_xmlschema | jsonify }},
           "dateModified": {{ page.last_modified_at | default: page.date | date_to_xmlschema | jsonify }}
           {% endif %}
           {% if is_blog_post and page.citation_doi %},
+          "sameAs": [{{ page.citation_doi | prepend: 'https://doi.org/' | jsonify }}],
           "identifier": {
             "@type": "PropertyValue",
             "propertyID": "DOI",
@@ -446,6 +288,19 @@
             {
               "@type": "ListItem",
               "position": 2,
+              {% if is_blog_post or page.collection == 'news' %}
+              {% if is_blog_post %}
+              "name": "Blog",
+              "item": {{ '/blog/' | absolute_url | jsonify }}
+              {% else %}
+              "name": "News",
+              "item": {{ '/news/' | absolute_url | jsonify }}
+              {% endif %}
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              {% endif %}
               "name": {{ page_display_title | jsonify }},
               "item": {{ canonical_url | jsonify }}
             }

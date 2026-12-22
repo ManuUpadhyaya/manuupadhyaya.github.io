@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateDataset, methodCurves, curvePath, plotGeometry } from "../assets/js/lyapunov-memory-model.mjs";
+import { validateDataset, methodCurves, curvePath, plotGeometry } from "../assets/js/figures/lyapunov-memory-model.mjs";
 
 function fixture() {
   const result = {

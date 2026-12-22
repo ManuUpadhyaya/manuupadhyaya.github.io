@@ -2,13 +2,7 @@
 **/*.min.css
 **/*.min.js
 assets/css/main.scss
-assets/js/distillpub/template.v2.js
-assets/js/distillpub/transforms.v2.js
-assets/js/search/*.js
-# Preserve generated figure payload sizes and hand-written TeX/Kramdown structure.
 assets/data/*.json
-_posts/2026-10-12-computer-aided-lyapunov-analyses-in-optimization.md
+# Preserve hand-written TeX and Kramdown.
+_posts/*.md
 lighthouse_results/**
-_sass/font-awesome/*.scss
-_sass/tabler-icons/*.scss
-_scripts/search.liquid.js

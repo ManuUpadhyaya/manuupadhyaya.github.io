@@ -3,33 +3,48 @@
 
 {% if page.profile and page.profile.image %}
   {% assign profile_image_path = page.profile.image | prepend: 'assets/img/' %}
-  {% assign profile_img_path = profile_image_path | remove: '.jpg' | remove: '.jpeg' | remove: '.png' | remove: '.tiff' | remove: '.gif' %}
-  {% capture profile_sizes %}(min-width: {{ site.max_width }}) {{ site.max_width | minus: 30 | times: 0.21 }}px, (min-width: 768px) clamp(calc(21vw - 6.3px), calc(68rem - 100vw), calc(40vw - 12px)), min(calc(70vw - 21px), 18rem){% endcapture %}
+  {% assign profile_img_path = profile_image_path | remove: '.jpg' | remove: '.png' | relative_url %}
+  {% capture profile_sizes %}{% include profile-sizes.liquid %}{% endcapture %}
   <link
     rel="preload"
     as="image"
     href="{{ profile_image_path | relative_url | bust_file_cache }}"
     {% if site.imagemagick.enabled %}
-      imagesrcset="{% for i in site.imagemagick.widths %}{{ profile_img_path | relative_url }}-{{ i }}.webp {{ i }}w{% unless forloop.last %}, {% endunless %}{% endfor %}"
-      imagesizes="{{ profile_sizes }}"
+      imagesrcset="{% for i in site.imagemagick.widths %}{{ profile_img_path }}-{{ i }}.webp {{ i }}w{% unless forloop.last %}, {% endunless %}{% endfor %}"
+      imagesizes="{{ profile_sizes | strip }}"
     {% endif %}
     fetchpriority="high"
   >
 {% endif %}
 
-{% if site.icon %}
-  {% assign icon_ext = site.icon | split: '.' | last | downcase %}
-  {% assign icon_mime = 'image/png' %}
-  {% if icon_ext == 'svg' %}
-    {% assign icon_mime = 'image/svg+xml' %}
-  {% elsif icon_ext == 'jpg' or icon_ext == 'jpeg' %}
-    {% assign icon_mime = 'image/jpeg' %}
-  {% elsif icon_ext == 'ico' %}
-    {% assign icon_mime = 'image/x-icon' %}
-  {% endif %}
-  {% assign icon_path = site.icon | prepend: '/assets/img/' | relative_url | bust_file_cache %}
-  <link rel="icon" type="{{ icon_mime }}" href="{{ icon_path }}">
+{% if page.news or page.url == '/news/' %}
+  {% assign lead_news = site.news | last %}
+{% elsif page.preview_photo %}
+  {% assign lead_news = page %}
 {% endif %}
+{% if lead_news.preview_photo and site.imagemagick.enabled %}
+  {% assign lead_image = lead_news.preview_photo | remove: '.jpg' %}
+  <link
+    rel="preload"
+    as="image"
+    type="image/webp"
+    imagesrcset="{% for i in site.imagemagick.widths %}{{ lead_image | relative_url }}-{{ i }}.webp {{ i }}w{% unless forloop.last %}, {% endunless %}{% endfor %}"
+    imagesizes="{{ lead_news.preview_sizes }}"
+    {% if page.news %}
+      media="(min-width: 768px) and (min-height: 570px)"
+    {% endif %}
+    fetchpriority="high"
+  >
+{% endif %}
+{% if page.url == '/blog/' and site.posts.size > 0 %}
+  {% assign preview = site.data.blog_previews[site.posts.first.url] %}
+  {% if preview.poster %}
+    <link rel="preload" as="image" href="{{ preview.poster | relative_url | bust_file_cache }}" fetchpriority="high">
+  {% endif %}
+{% endif %}
+
+{% assign icon_path = site.icon | prepend: '/assets/img/' | relative_url | bust_file_cache %}
+<link rel="icon" type="image/svg+xml" href="{{ icon_path }}">
 <link rel="icon" type="image/x-icon" href="{{ '/favicon.ico' | relative_url }}?v=mu3">
 <link rel="shortcut icon" href="{{ '/favicon.ico' | relative_url }}?v=mu3">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ '/assets/img/favicon-32x32.png' | relative_url | bust_file_cache }}">
@@ -41,78 +56,17 @@
 <!-- Bootstrap & MDB -->
 <link rel="stylesheet" href="{{ '/assets/css/bootstrap.min.css' | relative_url | bust_file_cache }}">
 {% if page.mdb %}
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link
-    rel="preload"
-    as="style"
-    href="{{ site.third_party_libraries.mdb.url.css }}"
-    integrity="{{ site.third_party_libraries.mdb.integrity.css }}"
-    crossorigin="anonymous"
-  >
-  <link
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.mdb.url.css }}"
-    integrity="{{ site.third_party_libraries.mdb.integrity.css }}"
-    crossorigin="anonymous"
-    media="print"
-    onload="this.media='all'"
-  >
+  <link rel="stylesheet" href="{{ '/assets/css/mdb.min.css' | relative_url | bust_file_cache }}">
+{% endif %}
+
+{% if page.social and site.data.socials.scholar_userid %}
+  {% assign academicons_css = '/assets/css/academicons.min.css' | relative_url | bust_file_cache %}
+  <link rel="stylesheet" href="{{ academicons_css }}" media="print" onload="this.media='all'">
   <noscript>
-    <link
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.mdb.url.css }}"
-      integrity="{{ site.third_party_libraries.mdb.integrity.css }}"
-      crossorigin="anonymous"
-    >
+    <link rel="stylesheet" href="{{ academicons_css }}">
   </noscript>
 {% endif %}
 
-{% if page.pretty_table %}
-  <!-- Bootstrap Table -->
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.bootstrap-table.url.css }}"
-    integrity="{{ site.third_party_libraries.bootstrap-table.integrity.css }}"
-    crossorigin="anonymous"
-  >
-{% endif %}
-
-<!-- Fonts & Icons -->
-{% assign socials = site.data.socials %}
-{% assign render_socials = page.social %}
-{% if page.permalink == '/' and site.enable_navbar_social %}
-  {% assign render_socials = true %}
-{% endif %}
-{% if render_socials %}
-  {% if socials.acm_id
-    or socials.dblp_url
-    or socials.ieee_id
-    or socials.inspirehep_id
-    or socials.lattes_id
-    or socials.orcid_id
-    or socials.osf_id
-    or socials.publons_id
-    or socials.research_gate_profile
-    or socials.scholar_userid
-    or socials.scopus_id
-    or socials.semanticscholar_id
-    or socials.zotero_username
-  %}
-    {% assign academicons_css = '/assets/css/academicons.min.css' | relative_url | bust_file_cache %}
-    <link rel="stylesheet" href="{{ academicons_css }}" media="print" onload="this.media='all'">
-    <noscript>
-      <link rel="stylesheet" href="{{ academicons_css }}">
-    </noscript>
-  {% endif %}
-  {% if socials.leetcode_id %}
-    {% assign scholar_icons_css = '/assets/css/scholar-icons.css' | relative_url | bust_file_cache %}
-    <link rel="stylesheet" href="{{ scholar_icons_css }}" media="print" onload="this.media='all'">
-    <noscript>
-      <link rel="stylesheet" href="{{ scholar_icons_css }}">
-    </noscript>
-  {% endif %}
-{% endif %}
 {% assign local_roboto = site.local_roboto %}
 {% if page.local_roboto != null %}
   {% assign local_roboto = page.local_roboto %}
@@ -135,24 +89,6 @@
   </noscript>
 {% endif %}
 
-<!-- Code Syntax Highlighting -->
-{% if page.code_highlighting or page.code_diff or page.pseudocode or page.tikzjax %}
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ '/assets/css/jekyll-pygments-themes-github.css' | relative_url | bust_file_cache }}"
-    media=""
-    id="highlight_theme_light"
-  >
-{% endif %}
-
-{% if page.toc and page.toc.sidebar %}
-  <!-- Sidebar Table of Contents -->
-  <link defer href="{{ '/assets/css/bootstrap-toc.min.css' | relative_url | bust_file_cache }}" rel="stylesheet">
-{% endif %}
-
-<!-- Styles -->
-
 {% if page.pseudocode %}
   <!-- pseudocode -->
   <link
@@ -168,127 +104,4 @@
 <link rel="canonical" href="{{ page.citation_url | default: page.url | replace:'index.html','' | absolute_url }}">
 {% if site.posts.size > 0 or page.url == '/blog/' %}
   <link rel="alternate" type="application/atom+xml" title="{{ site.title | escape }}" href="{{ '/feed.xml' | absolute_url }}">
-{% endif %}
-
-<!-- Dark Mode -->
-{% if site.enable_darkmode %}
-  <script src="{{ '/assets/js/theme.js' | relative_url | bust_file_cache }}"></script>
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ '/assets/css/jekyll-pygments-themes-native.css' | relative_url | bust_file_cache }}"
-    media="none"
-    id="highlight_theme_dark"
-  >
-  <script>
-    initTheme();
-  </script>
-{% else %}
-  <script>
-    const determineComputedTheme = () => 'light';
-  </script>
-{% endif %}
-
-{% if page.map %}
-  <!-- GeoJSON support via Leaflet -->
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.leaflet.url.css }}"
-    integrity="{{ site.third_party_libraries.leaflet.integrity.css }}"
-    crossorigin="anonymous"
-  >
-{% endif %}
-
-{% if page.code_diff %}
-  <!-- diff2html -->
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.highlightjs.url.css.light }}"
-    integrity="{{ site.third_party_libraries.highlightjs.integrity.css.light }}"
-    crossorigin="anonymous"
-    media="screen and (prefers-color-scheme: light)"
-  >
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.highlightjs.url.css.dark }}"
-    integrity="{{ site.third_party_libraries.highlightjs.integrity.css.dark }}"
-    crossorigin="anonymous"
-    media="screen and (prefers-color-scheme: dark)"
-  >
-  <link
-    defer
-    rel="stylesheet"
-    href="{{ site.third_party_libraries.diff2html.url.css }}"
-    integrity="{{ site.third_party_libraries.diff2html.integrity.css }}"
-    crossorigin="anonymous"
-  >
-{% endif %}
-
-{% if page.images %}
-  {% if page.images.compare %}
-    <!-- Image comparison slider -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.img-comparison-slider.url.css }}"
-      integrity="{{ site.third_party_libraries.img-comparison-slider.integrity.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-  {% if page.images.lightbox2 %}
-    <!-- Lightbox2 -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.lightbox2.url.css }}"
-      integrity="{{ site.third_party_libraries.lightbox2.integrity.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-  {% if page.images.photoswipe %}
-    <!-- Photoswipe -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.photoswipe.url.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-  {% if page.images.slider %}
-    <!-- Image slider -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.swiper.url.css }}"
-      integrity="{{ site.third_party_libraries.swiper.integrity.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-  {% if page.images.spotlight %}
-    <!-- Spotlight -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.spotlight.url.css }}"
-      integrity="{{ site.third_party_libraries.spotlight.integrity.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-  {% if page.images.venobox %}
-    <!-- Venobox -->
-    <link
-      defer
-      rel="stylesheet"
-      href="{{ site.third_party_libraries.venobox.url.css }}"
-      integrity="{{ site.third_party_libraries.venobox.integrity.css }}"
-      crossorigin="anonymous"
-    >
-  {% endif %}
-{% endif %}
-
-{% if page.tikzjax %}
-  <link defer rel="stylesheet" type="text/css" href="https://tikzjax.com/v1/fonts.css">
 {% endif %}

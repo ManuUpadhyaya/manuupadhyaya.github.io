@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { createFixedExpressionControl } from "../assets/js/lyapunov-multipliers-loading.mjs";
+import { createFixedExpressionControl } from "../assets/js/figures/lyapunov-multipliers-loading.mjs";
 
 async function serverFor(t, handler) {
   const server = createServer(handler);

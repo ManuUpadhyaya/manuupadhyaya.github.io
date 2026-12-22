@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createParameters } from "../assets/js/lyapunov-contraction-model.mjs";
-import { formulaCurvePoints } from "../assets/js/lyapunov-multiplier-formulas.mjs";
+import { createParameters } from "../assets/js/figures/lyapunov-contraction-model.mjs";
+import { formulaCurvePoints } from "../assets/js/figures/lyapunov-multiplier-formulas.mjs";
 
 const data = { axes: { step: [0, 0.5, 1, 1.5, 2] } };
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} differs from ${expected}`);

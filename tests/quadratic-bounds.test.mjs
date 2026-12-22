@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PARAMETERS, value, gradient, curvature, bound, clampAnchor, labelPosition } from "../assets/js/quadratic-bounds-model.mjs";
+import { PARAMETERS, value, gradient, curvature, bound, clampAnchor, labelPosition } from "../assets/js/figures/quadratic-bounds-model.mjs";
 
 const anchors = [-2.2, -1.4, -0.3, 0.5, 1.5, 2.4];
 const derivativeStep = 1e-5;

@@ -2,6 +2,7 @@ require 'digest'
 require 'fileutils'
 require 'json'
 require 'open3'
+require 'nokogiri'
 require 'tempfile'
 require 'timeout'
 
@@ -89,6 +90,8 @@ module Jekyll
         @cache_directory = File.join(site.cache_dir, 'mathjax-prerender')
         @signature = signature
         @registered_assets = {}
+        manifest = File.join(site.source, FONT_DIRECTORY, 'subsets.json')
+        @font_subsets = File.file?(manifest) ? JSON.parse(File.read(manifest)) : {}
       end
 
       def render_document(document)
@@ -115,14 +118,48 @@ module Jekyll
           persist(cache_path, request_key, result)
         end
 
-        css_path = "assets/css/mathjax/#{Digest::SHA256.hexdigest(result.fetch('css'))[0, 20]}.css"
-        register(css_path, content: result.fetch('css'))
+        html = result.fetch('html')
+        css = result.fetch('css').dup
+        preloads = []
+        if html.include?('<mjx-math')
+          # Later faces take precedence only for the listed characters. Keep
+          # MathJax's full normal face as the fallback for new equations.
+          @font_subsets.each do |name, range|
+            url = "#{options['fontURL']}/site-#{name}.woff2"
+            css << %(@font-face{font-family:MJX-NCM-N;src:url("#{url}") format("woff2");unicode-range:#{range}}\n)
+          end
+          preloads << 'mjx-ncm-zero.woff2'
+          preloads << (@font_subsets.key?('core') ? 'site-core.woff2' : 'mjx-ncm-n.woff2')
+          preloads << 'mjx-ncm-i.woff2' if html.match?(/class="(?:[^"]* )?NCM-I(?: |")/)
+        end
+        css_path = "assets/css/mathjax/#{Digest::SHA256.hexdigest(css)[0, 20]}.css"
+        register(css_path, content: css)
         register_fonts
         links = %(<link rel="stylesheet" href="#{baseurl}/#{css_path}" data-mathjax-prerender>)
-        Array(result['fonts']).select { |url| url.end_with?('/mjx-ncm-zero.woff2', '/mjx-ncm-n.woff2', '/mjx-ncm-i.woff2') }.each do |url|
-          links += %(<link rel="preload" as="font" type="font/woff2" href="#{url}" crossorigin>)
+        preloads.each do |font|
+          links += %(<link rel="preload" as="font" type="font/woff2" href="#{options['fontURL']}/#{font}" crossorigin>)
         end
-        document.output = result.fetch('html').sub(%r{</head>}i) { "#{links}</head>" }
+        # Long articles use several symbol fonts well into the document.
+        # Let these load together without competing with the initial text.
+        if document.data['math_font_preparation'] && html.include?('<mjx-math')
+          secondary = []
+          secondary << 'site-extra.woff2' if @font_subsets.key?('extra')
+          # Inspect a separate tree only. The reader still gets the original
+          # markup, including every proof, for search, print and disclosure.
+          visible = Nokogiri::HTML(html, nil, 'UTF-8')
+          visible.xpath('//details[not(@open)]').remove
+          faces = visible.xpath('//mjx-c/@class | //mjx-ext/@class').filter_map do |classes|
+            classes.value[/\bNCM-([A-Z0-9]+)\b/, 1]
+          end.uniq
+          (faces - %w[N I]).each do |face|
+            name = "mjx-ncm-#{face.downcase}.woff2"
+            secondary << name if @registered_assets["#{FONT_DIRECTORY}/#{name}"]
+          end
+          secondary.each do |font|
+            links += %(<link rel="preload" as="font" type="font/woff2" href="#{options['fontURL']}/#{font}" crossorigin fetchpriority="low">)
+          end
+        end
+        document.output = html.sub(%r{</head>}i) { "#{links}</head>" }
       rescue StandardError => error
         raise Jekyll::Errors::FatalException, "MathJax pre-render failed for #{document.relative_path}: #{error.message}. Check the mathematics and run npm ci if build dependencies are missing."
       end
@@ -134,7 +171,8 @@ module Jekyll
       private
 
       def signature
-        paths = %w[package-lock.json assets/js/mathjax-setup.js _includes/roboto-local-fonts.liquid _sass/_base.scss _sass/_layout.scss]
+        paths = %w[package-lock.json assets/js/mathjax-setup.js _data/roboto.json _includes/roboto-local-fonts.liquid]
+        paths += Dir.glob(File.join(@site.source, '_sass/**/*.scss')).map { |path| path.delete_prefix(@site.source + '/') }
         paths += Dir.glob(File.join(@site.source, 'scripts/{render-math,math-*}.mjs')).map { |path| path.delete_prefix(@site.source + '/') }
         paths += Dir.glob(File.join(@site.source, 'assets/fonts/roboto-v51/*.woff2')).map { |path| path.delete_prefix(@site.source + '/') }
         [1, *paths.sort.map { |path| File.file?(File.join(@site.source, path)) ? Digest::SHA256.file(File.join(@site.source, path)).hexdigest : nil }]

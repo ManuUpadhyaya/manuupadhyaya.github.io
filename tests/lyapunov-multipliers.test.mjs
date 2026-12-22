@@ -9,7 +9,7 @@ import {
   createParameters,
   updateParameters,
   controlTrack,
-} from "../assets/js/lyapunov-multipliers-model.mjs";
+} from "../assets/js/figures/lyapunov-multipliers-model.mjs";
 
 function fixture() {
   const data = {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createParameters } from "../assets/js/lyapunov-multipliers-model.mjs";
-import { validateFixedDataset, checkFixedExpressionGrid } from "../assets/js/lyapunov-multiplier-fixed.mjs";
+import { readDataset } from "../scripts/figures/generate_lyapunov_print_fallbacks.mjs";
+import { createParameters } from "../assets/js/figures/lyapunov-multipliers-model.mjs";
+import { validateFixedDataset, checkFixedExpressionGrid } from "../assets/js/figures/lyapunov-multiplier-fixed.mjs";
 
 function fixture() {
   const axes = { epsilon: [0, 0.5, 0.99], ratio: [0.001, 1 / 3, 0.99], step: [0, 1, 2] };
@@ -131,10 +131,9 @@ test("invalid or out-of-grid parameter queries do not return sampled success", (
     assert.throws(() => checkFixedExpressionGrid(data, parameters));
 });
 
-test("the public fixed-expression payload matches Figure 3 and contains no duplicated multiplier values", () => {
-  const read = (name) => JSON.parse(readFileSync(new URL(`../assets/data/${name}.json`, import.meta.url), "utf8"));
-  const reference = read("lyapunov-multipliers");
-  const data = validateFixedDataset(read("lyapunov-multiplier-fixed"), reference);
+test("the public fixed-expression payload matches Figure 3 and contains no duplicated multiplier values", async () => {
+  const reference = await readDataset("multipliers");
+  const data = validateFixedDataset(await readDataset("multiplier-fixed"), reference);
   assert.deepEqual(Object.keys(data).sort(), ["axes", "formula", "order", "solver", "status", "version", "zeroMask"]);
   const result = checkFixedExpressionGrid(data, createParameters());
   assert.equal(result.checked, reference.axes.step.length);

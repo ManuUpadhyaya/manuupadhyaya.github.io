@@ -174,6 +174,16 @@ Dir.mktmpdir('mathjax-production-minification-') do |root|
   previous_environment = ENV['JEKYLL_ENV']
   begin
     renderer.render_document(page)
+    preloads = Nokogiri::HTML5(page.output).css('link[as="font"]').map { |link| File.basename(link['href']) }
+    assert(preloads.sort == %w[mjx-ncm-zero.woff2 site-core.woff2], 'Only zero and core fonts should be preloaded for ordinary math')
+    stylesheet = site.static_files.find { |asset| asset.relative_path.end_with?('.css') }
+    stylesheet.write(site.dest)
+    css = File.read(Dir[File.join(site.dest, 'assets/css/mathjax/*.css')].first)
+    %w[core extra].each do |name|
+      assert(css.index('mjx-ncm-n.woff2') < css.index("site-#{name}.woff2"), 'Full NewCM must precede its subsets as fallback')
+      assert(css.match?(/site-#{name}\.woff2[^}]*unicode-range:U\+/), 'Subset faces must have explicit character ranges')
+    end
+    puts 'PASS: pre-rendered math loads only the core fonts eagerly and retains the complete fallback face'
     spacer_text = ->(html) { Nokogiri::HTML5(html).css('mjx-stretchy-v mjx-spacer').map(&:text) }
     original_spacers = spacer_text.call(page.output)
     assert(original_spacers.size == 2 && original_spacers.all? { |text| text.include?("\n") },

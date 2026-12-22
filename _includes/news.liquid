@@ -17,13 +17,7 @@
           {% endif %}
         >
           <time class="news-date" datetime="{{ item.date | date_to_xmlschema }}">{{ item.date | date: '%b %d, %Y' }}</time>
-          <div class="news-content">
-            {% if item.inline %}
-              {{ item.content | emojify }}
-            {% else %}
-              <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
-            {% endif %}
-          </div>
+          <div class="news-content">{{ item.content }}</div>
         </div>
       {% endfor %}
     </div>

@@ -4,7 +4,6 @@ require 'tmpdir'
 require 'fileutils'
 require 'json'
 require 'digest'
-require 'open3'
 
 def assert(condition, message)
   raise message unless condition
@@ -16,22 +15,22 @@ PRELOAD_FILES = %w[
   KFO7CnqEu92Fr1ME7kSn66aGLdTylUAMa3yUBHMdazQ.woff2
 ].freeze
 
-def render_font_fixture(baseurl:, local_roboto:, site_local_roboto: nil, page_data: {}, site_data: {}, include_scripts: false)
+def render_font_fixture(baseurl:, local_roboto:, site_local_roboto: nil, page_data: {})
   Dir.mktmpdir('roboto-local-fonts-test-') do |fixture|
     source = File.join(fixture, 'source')
     destination = File.join(fixture, 'output')
     FileUtils.mkdir_p(File.join(source, '_includes'))
-    %w[head.liquid metadata.liquid roboto-local-fonts.liquid scripts.liquid].each do |name|
+    %w[head.liquid metadata.liquid roboto-local-fonts.liquid].each do |name|
       path = File.join(ROOT, '_includes', name)
       FileUtils.cp(path, File.join(source, '_includes', name)) if File.file?(path)
     end
     flag = local_roboto.nil? ? '' : "local_roboto: #{local_roboto}\n"
     extra_data = page_data.map { |key, value| "#{key}: #{value.to_json}\n" }.join
     content = "{% include head.liquid %}"
-    content += "{% include scripts.liquid %}" if include_scripts
     File.write(File.join(source, 'index.html'), "---\n#{flag}#{extra_data}---\n#{content}")
     FileUtils.mkdir_p(File.join(source, '_data'))
-    File.write(File.join(source, '_data/socials.json'), { 'scholar_userid' => 'scholar', 'leetcode_id' => 'leetcode' }.to_json)
+    FileUtils.cp(File.join(ROOT, '_data/roboto.json'), File.join(source, '_data'))
+    File.write(File.join(source, '_data/socials.json'), { 'scholar_userid' => 'scholar' }.to_json)
     config = Jekyll.configuration(
       'source' => source,
       'destination' => destination,
@@ -40,8 +39,7 @@ def render_font_fixture(baseurl:, local_roboto:, site_local_roboto: nil, page_da
       'local_roboto' => site_local_roboto,
       'third_party_libraries' => { 'google_fonts' => { 'url' => { 'fonts' => GOOGLE_FONTS_URL } } },
       'disable_disk_cache' => true,
-      'quiet' => true,
-      **site_data
+      'quiet' => true
     )
     site = Jekyll::Site.new(config)
     site.process
@@ -62,7 +60,7 @@ end
   font_urls = css.scan(/url\(["']?([^"')]+)["']?\)/).flatten
   assert(font_urls.size == 36 && font_urls.uniq.size == 9, 'The literal faces must reference the same nine local font files')
   assert(font_urls.all? { |url| url.start_with?("#{baseurl}/assets/fonts/roboto-v51/") }, 'Every font-face URL must respect baseurl')
-  manifest = JSON.parse(File.read(File.join(ROOT, 'assets/fonts/roboto-v51/provenance.json')))
+  manifest = JSON.parse(File.read(File.join(ROOT, '_data/roboto.json')))
   normalized = css.gsub("#{baseurl}/assets/fonts/roboto-v51/", '/assets/fonts/roboto-v51/').gsub(%r{/\*.*?\*/}m, '').gsub(/[\s'"]/, '')
   assert(Digest::SHA256.hexdigest(normalized) == manifest.fetch('cssDeclarationIntegrity').fetch('sha256'), 'Local font declarations must preserve the exact prototype font metrics and Unicode mappings')
   puts "PASS: local Roboto declarations and font URLs with baseurl=#{baseurl.inspect}, page=#{page_flag.inspect}, site=#{site_flag.inspect}"
@@ -80,69 +78,15 @@ document = render_font_fixture(baseurl: '', local_roboto: nil, site_local_roboto
 assert(document.css('style').any? { |style| style.text.include?('@font-face') }, 'The repository default must serve unflagged pages with the bundled Roboto fonts')
 puts 'PASS: the repository font default serves bundled Roboto'
 
-[
-  [{ 'social' => false, 'permalink' => '/blog/' }, false, false],
-  [{ 'social' => true, 'permalink' => '/about/' }, false, true],
-  [{ 'social' => false, 'permalink' => '/' }, true, true],
-  [{ 'social' => false, 'permalink' => '/' }, false, false],
-  [{ 'social' => false, 'permalink' => '/publications/' }, true, false]
-].each do |page_data, navbar_social, expected|
-  document = render_font_fixture(
-    baseurl: '/project', local_roboto: true, page_data: page_data,
-    site_data: { 'enable_navbar_social' => navbar_social }
-  )
-  %w[academicons.min.css scholar-icons.css].each do |filename|
-    links = document.css('link').select { |link| link['href'] == "/project/assets/css/#{filename}" }
-    assert(!links.empty? == expected, "#{filename} must load exactly when page or home navbar social icons render")
-  end
+[true, false].each do |social|
+  document = render_font_fixture(baseurl: '/project', local_roboto: true, page_data: { 'social' => social })
+  links = document.css('link[href="/project/assets/css/academicons.min.css"]')
+  assert(links.any? == social, 'Only pages with a Scholar link should load Academicons')
 end
-puts 'PASS: social icon CSS follows page and home navbar social rendering'
-
-def badge_requests(document, embeds)
-  scripts = document.css('script').map { |script| { 'src' => script['src'], 'async' => script.key?('async'), 'code' => script.text } }
-  runner = <<~JS
-    const vm = require('node:vm');
-    const { scripts, embeds } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
-    const requests = [];
-    const context = {
-      document: {
-        querySelector(selector) { return embeds.includes(selector) ? {} : null; },
-        querySelectorAll() { return []; },
-        createElement() { return {}; },
-        body: { appendChild(script) { requests.push({ src: script.src, async: script.async }); script.onload?.(); } },
-      },
-    };
-    context.window = context;
-    vm.createContext(context);
-    for (const script of scripts) {
-      if (script.src) requests.push({ src: script.src, async: script.async });
-      else vm.runInContext(script.code, context);
-    }
-    console.log(JSON.stringify(requests.filter(({ src }) => /d1bxh8uas1mnw7\.cloudfront\.net|badge\.dimensions\.ai/.test(src))));
-  JS
-  output, error, status = Open3.capture3('node', '-e', runner, stdin_data: { scripts: scripts, embeds: embeds }.to_json)
-  assert(status.success?, "Rendered optional scripts must execute: #{error}")
-  JSON.parse(output)
-end
-
-document = render_font_fixture(
-  baseurl: '', local_roboto: true, include_scripts: true, page_data: { 'permalink' => '/publications/' },
-  site_data: { 'enable_publication_badges' => { 'altmetric' => true, 'dimensions' => true } }
-)
-[
-  [[], []],
-  [['.altmetric-embed'], ['https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js']],
-  [['.__dimensions_badge_embed__'], ['https://badge.dimensions.ai/badge.js']],
-  [['.altmetric-embed', '.__dimensions_badge_embed__'], ['https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js', 'https://badge.dimensions.ai/badge.js']]
-].each do |embeds, expected|
-  requests = badge_requests(document, embeds)
-  assert(requests.map { |request| request['src'] } == expected, "Only rendered badges may request their library: expected #{expected.inspect}, got #{requests.inspect}")
-  assert(requests.all? { |request| request['async'] }, 'Present badges must retain asynchronous script loading')
-end
-puts 'PASS: optional badge libraries load asynchronously only for rendered badge embeds'
+puts 'PASS: social icon CSS follows the Scholar link'
 
 font_dir = File.join(ROOT, 'assets/fonts/roboto-v51')
-manifest = JSON.parse(File.read(File.join(font_dir, 'provenance.json')))
+manifest = JSON.parse(File.read(File.join(ROOT, '_data/roboto.json')))
 assert(Dir[File.join(font_dir, '*.woff2')].size == 9, 'The font bundle must contain exactly the nine prototype files')
 manifest.fetch('fonts').each do |font|
   bytes = File.binread(File.join(font_dir, font.fetch('filename')))
